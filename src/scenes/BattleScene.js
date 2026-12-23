@@ -21,7 +21,8 @@ export class BattleScene extends Phaser.Scene {
     super('BattleScene');
   }
 
-  init({ groupId, team }) {
+  init({ groupId, team, onResult }) {
+    this.onResult = onResult; // azonnal szól a térképnek, hogy menthesse az eredményt
     this.groupId = groupId;
     this.team = team;
     this.phase = 'placing'; // placing -> fighting -> over
@@ -187,13 +188,14 @@ export class BattleScene extends Phaser.Scene {
   finish(won) {
     this.phase = 'over';
     const fallen = this.fighters.filter((f) => f.side === 'player' && !isAlive(f)).map((f) => f.id);
+    this.onResult({ won, fallen });
     const names = fallen.map((id) => creatures[id].name).join(', ');
     if (!won) this.banner.setText('Vereség. Az egész csapatod elesett.');
     else this.banner.setText(`Győzelem!\n${names ? `Elesett: ${names}.` : 'Mindenki túlélte!'}`);
 
     // Kis szünet, hogy a kapkodó ujj ne nyomja meg véletlenül a gombot.
     this.time.delayedCall(900, () => {
-      this.buttons = [createButton(this, 'Tovább', () => this.leave({ won, fallen }))];
+      this.buttons = [createButton(this, 'Tovább', () => this.leave({ won }))];
       this.layout();
     });
   }

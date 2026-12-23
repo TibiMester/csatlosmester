@@ -25,7 +25,8 @@
 - `npm run preview`: az elkészült build kipróbálása.
 - `src/main.js`: a játék indítása és beállításai. `src/scenes/MapScene.js`: a kalandtérkép.
 - `src/maps/`: térképadatok. `src/iso.js`: átváltás mező és képernyőpont között. `src/movement.js`: mozgás és ütközés (Phaser nélkül is tesztelhető). `src/ui/`: irányítás (`Controls.js`, `Joystick.js`), gombok, feliratok, figurák (`widgets.js`).
-- `src/creatures.js`: a lények adatai. `src/enemies.js`: az ellenfelek és csapataik. `src/gameState.js`: a játék állása (csapat, elmenekült és elesett lények, legyőzött csapatok); még nincs elmentve, frissítéskor elveszik.
+- `src/creatures.js`: a lények adatai. `src/enemies.js`: az ellenfelek és csapataik. `src/gameState.js`: a játék állása (csapat, elmenekült és elesett lények, legyőzött csapatok).
+- `src/save.js`: mentés a böngésző tárhelyére, verziószámmal (`SAVE_VERSION`) és átalakításokkal (`MIGRATIONS`). A `gameState.js` állapotát és a hős helyét menti: 5 másodpercenként, toborzás és csata eredményekor, valamint a lap elrejtésekor. A félbehagyott csata nincs mentve.
 - Toborzás: minden kasztnak saját mini játéka van, mindegyik kb. 20 másodperces. Az elején a hős egyedül küzd, a felénél a lény feláll és segít, a végén együtt győznek (`src/recruit/phases.js`). Kudarcnál a lény a `returnWhen` feltétel teljesüléséig eltűnik, aztán máshol bukkan fel.
 - Egy mini játék két fájl a `src/recruit/` mappában: a szabályok (Phaser nélkül szimulálható, pl. `defense.js`) és a megjelenítés (pl. `DefenseTrial.js`). A `src/scenes/RecruitScene.js` `TRIALS` listájába kell felvenni.
 - Kész: tank (Grum, `defense`), távolsági (Szilka, `archery`), támogató (Morzsa, `light`), orgyilkos (Nesz, `sneak`: lopakodás; a felhasználó kérésére itt a lény nem segít: 5 kulcs után azonnal győzelem, az őrök legyőzhetetlenek, 20 mp az időkorlát), közelharcos (Vadóc, `whirl`: forgószél; a nyilas párbaj és a csúzlis roham nem tetszett a felhasználónak).

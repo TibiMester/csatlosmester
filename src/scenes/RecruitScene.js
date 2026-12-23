@@ -25,7 +25,8 @@ export class RecruitScene extends Phaser.Scene {
     super('RecruitScene');
   }
 
-  init({ creatureId }) {
+  init({ creatureId, onResult }) {
+    this.onResult = onResult; // azonnal szól a térképnek, hogy menthesse az eredményt
     this.creatureId = creatureId;
     this.creature = creatures[creatureId];
     this.playing = false;
@@ -98,6 +99,7 @@ export class RecruitScene extends Phaser.Scene {
     const { name, texts } = this.creature;
     const figure = this.creatureFigure;
     this.playing = false;
+    this.onResult(won);
     this.trial.end();
 
     if (won) {

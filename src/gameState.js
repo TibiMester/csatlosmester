@@ -1,7 +1,8 @@
 import { creatures } from './creatures.js';
 import { enemyGroups } from './enemies.js';
 
-// A játék állása. Egyelőre csak a memóriában él, frissítéskor elveszik.
+// A játék állása. A save.js menti el: ha itt változik valami, ott növelni kell a
+// verziószámot, és átalakítást kell írni a régi mentésekhez.
 export function createGameState() {
   return {
     playTime: 0, // a térképen töltött idő másodpercben

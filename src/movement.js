@@ -9,7 +9,8 @@ export function isWalkable(tiles, col, row) {
   return tiles[Math.floor(row)]?.[Math.floor(col)] === TILE.GRASS;
 }
 
-function canStand(tiles, col, row) {
+// Elfér-e itt a hős?
+export function canStand(tiles, col, row) {
   const r = HERO_RADIUS;
   return (
     isWalkable(tiles, col - r, row - r) &&

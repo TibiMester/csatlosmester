@@ -1,0 +1,60 @@
+// A játék mentése a böngésző tárhelyére (localStorage).
+//
+// Ha a mentett adatok felépítése változik:
+//   1. növeld a SAVE_VERSION értékét,
+//   2. írj egy átalakítást a MIGRATIONS listába a régi verziószám alá,
+//   3. próbáld ki egy régi mentéssel.
+export const SAVE_VERSION = 1;
+
+const KEY = 'csatlosmester-mentes';
+const BACKUP_KEY = 'csatlosmester-hibas-mentes';
+
+// Régi verzió -> átalakítás a következő verzióra. Például a 2-es verziónál:
+// 1: (data) => ({ ...data, state: { ...data.state, gold: 0 } }),
+const MIGRATIONS = {};
+
+// data: { state, heroPos }. Igazat ad vissza, ha sikerült menteni.
+export function saveGame(data, storage = window.localStorage) {
+  try {
+    storage.setItem(KEY, JSON.stringify({ version: SAVE_VERSION, data }));
+    return true;
+  } catch (error) {
+    console.warn('Nem sikerült menteni:', error);
+    return false;
+  }
+}
+
+// Visszaadja a mentett adatokat, vagy null-t, ha nincs használható mentés.
+export function loadGame(storage = window.localStorage) {
+  let text = null;
+  try {
+    text = storage.getItem(KEY);
+    return text && upgrade(JSON.parse(text));
+  } catch (error) {
+    console.warn('Nem olvasható a mentés:', error);
+    if (text) keepBackup(text, storage);
+    return null;
+  }
+}
+
+// Lépésenként a mostani verzióra hozza a mentést.
+export function upgrade({ version, data }, migrations = MIGRATIONS, latest = SAVE_VERSION) {
+  if (!Number.isInteger(version) || version > latest || !data) {
+    throw new Error(`Ismeretlen mentés (verzió: ${version})`);
+  }
+  let current = data;
+  for (let v = version; v < latest; v++) {
+    if (!migrations[v]) throw new Error(`Hiányzik az átalakítás a(z) ${v}. verzióról`);
+    current = migrations[v](current);
+  }
+  return current;
+}
+
+// A hibás mentést félretesszük, hogy az új játék ne írja felül.
+function keepBackup(text, storage) {
+  try {
+    storage.setItem(BACKUP_KEY, text);
+  } catch {
+    // Ha a tárhely sem elérhető, nincs mit tenni.
+  }
+}
