@@ -11,7 +11,7 @@
  "tilewidth": 64,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 6,
+ "nextobjectid": 13,
  "properties": [
   {
    "name": "name",
@@ -135,6 +135,14 @@
     {
      "id": 21,
      "type": "szőnyeg"
+    },
+    {
+     "id": 22,
+     "type": "sátor"
+    },
+    {
+     "id": 23,
+     "type": "tábortűz"
     }
    ]
   }
@@ -169,10 +177,10 @@
 9,9,8,8,8,8,8,8,8,8,8,8,8,8,8,4,4,4,8,8,8,8,8,8,8,9,9,9,9,9,9,9,8,8,8,4,9,8,9,9,
 9,9,8,8,8,8,8,8,8,8,8,8,8,10,8,4,4,4,8,8,8,8,8,8,8,8,8,8,10,8,8,8,8,8,8,4,9,8,9,9,
 9,8,8,8,8,8,8,8,8,8,8,4,4,4,4,4,4,8,8,8,8,8,9,8,8,8,8,8,8,8,8,8,8,8,8,4,10,8,9,9,
-9,8,8,8,8,10,8,8,8,8,8,4,4,4,4,4,4,8,8,10,8,9,9,9,8,8,8,8,8,8,4,4,4,4,4,4,9,8,8,9,
-9,9,8,8,8,10,8,8,8,8,8,4,4,8,8,8,8,8,8,8,8,9,9,9,9,8,8,8,8,8,4,8,8,8,8,8,8,8,8,9,
+9,8,8,8,8,10,8,23,8,8,8,4,4,4,4,4,4,8,8,10,8,9,9,9,8,8,8,8,8,8,4,24,4,4,4,4,9,8,8,9,
+9,9,8,8,8,10,8,8,8,8,24,4,4,8,8,8,8,8,8,8,8,9,9,9,9,8,8,8,8,8,4,8,8,23,8,8,8,8,8,9,
 9,8,8,8,8,8,8,8,8,8,8,4,4,8,8,8,8,8,8,8,8,9,9,9,8,10,8,8,8,8,4,8,8,8,8,8,8,8,9,9,
-9,8,9,9,8,8,8,8,8,8,8,4,4,8,9,8,8,8,8,8,8,8,9,8,8,8,4,4,4,4,4,8,8,8,8,8,9,8,9,9,
+9,8,9,9,8,8,8,23,8,8,8,4,4,8,9,8,8,8,8,8,8,8,9,8,8,8,4,4,4,4,4,8,8,23,8,8,9,8,9,9,
 9,8,9,8,8,8,8,8,10,8,8,4,4,4,9,9,8,8,8,8,8,8,8,8,4,4,4,8,10,8,8,8,8,8,8,8,8,8,9,9,
 9,8,8,8,8,8,8,8,8,8,8,4,4,4,4,9,8,8,8,8,8,8,10,4,4,8,8,8,8,8,8,8,8,8,8,8,8,9,9,9,
 9,8,9,9,8,8,8,8,8,8,8,8,4,4,4,4,4,8,8,8,4,4,4,4,8,8,8,8,8,8,8,9,8,8,8,8,10,8,9,9,
@@ -303,6 +311,156 @@
      "rotation": 0,
      "visible": true,
      "properties": []
+    },
+    {
+     "id": 6,
+     "name": "bogra",
+     "type": "npc",
+     "point": true,
+     "x": 304,
+     "y": 656,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 7,
+     "name": "urg",
+     "type": "npc",
+     "point": true,
+     "x": 1008,
+     "y": 656,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 8,
+     "name": "csimbok",
+     "type": "npc",
+     "point": true,
+     "x": 560,
+     "y": 1072,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 9,
+     "name": "drumRitual",
+     "type": "enemy",
+     "point": true,
+     "x": 656,
+     "y": 784,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "warDrum"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "ritual"
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "toyArcher",
+     "type": "pickup",
+     "point": true,
+     "x": 208,
+     "y": 272,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "toySoldiers"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "search"
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "value": "Fakatona: az Íjász"
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "toyDrummer",
+     "type": "pickup",
+     "point": true,
+     "x": 1104,
+     "y": 560,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "toySoldiers"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "search"
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "value": "Fakatona: a Dobos"
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "toyKnight",
+     "type": "pickup",
+     "point": true,
+     "x": 944,
+     "y": 1072,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "toySoldiers"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "search"
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "value": "Fakatona: a Lovag"
+      }
+     ]
     }
    ]
   }

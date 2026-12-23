@@ -41,7 +41,7 @@ export class InventoryScene extends Phaser.Scene {
 
   leave() {
     this.scene.stop();
-    this.scene.wake('MapScene', { inventory: true });
+    this.scene.wake('MapScene', { closed: true });
   }
 
   useItem() {
@@ -99,7 +99,7 @@ export class InventoryScene extends Phaser.Scene {
     const { state, creatureId, itemId } = this;
     const view = this.add.container(0, 0);
     if (creatureId) view.add(this.drawCreature(creatureId));
-    view.add(this.text(WIDTH / 2, BAG.y - 14, `Tárgyak: ${state.items.length}/${Object.keys(items).length}`, 14, '#ffd166'));
+    view.add(this.text(WIDTH / 2, BAG.y - 14, `Tárgyak: ${state.items.length}`, 14, '#ffd166'));
     state.items.forEach((id, i) => {
       const x = (i % BAG.cols) * BAG.cell;
       const y = BAG.y + Math.floor(i / BAG.cols) * BAG.cell;

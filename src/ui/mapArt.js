@@ -117,6 +117,22 @@ const PROPS = {
   flower(context, x, y) {
     [[-10, 2, '#ffd9ec'], [4, -4, '#ffe066'], [9, 5, '#c4b1ff']].forEach(([dx, dy, color]) => circle(context, x + dx, y + dy, 3, color));
   },
+  tent(context, x, y) {
+    context.fillStyle = '#8c3b2a';
+    polygon(context, [x - 28, y + 5, x, y - 46, x + 2, y + 13]);
+    context.fillStyle = '#6b2a1e';
+    polygon(context, [x + 28, y + 3, x, y - 46, x + 2, y + 13]);
+    context.fillStyle = '#2b120d';
+    polygon(context, [x - 14, y + 9, x - 5, y - 16, x - 3, y + 11]);
+  },
+  campfire(context, x, y) {
+    context.fillStyle = '#5b3d28';
+    context.fillRect(x - 13, y, 26, 5);
+    context.fillStyle = '#f06a24';
+    polygon(context, [x - 10, y + 1, x, y - 26, x + 10, y + 1]);
+    context.fillStyle = '#ffd166';
+    polygon(context, [x - 5, y + 1, x, y - 14, x + 5, y + 1]);
+  },
   mushroom(context, x, y) {
     context.fillStyle = '#cfd6ee';
     context.fillRect(x - 3, y - 18, 7, 21);
@@ -136,6 +152,15 @@ export function createChest(scene) {
     scene.add.rectangle(0, -10, 32, 20, 0x7a4a26).setStrokeStyle(2, 0x3d2413),
     scene.add.rectangle(0, -21, 34, 9, 0x9a6233).setStrokeStyle(2, 0x3d2413),
     scene.add.rectangle(0, -14, 8, 9, 0xffd166),
+  ]);
+}
+
+// Fakatona, amit fel lehet venni.
+export function createPickup(scene) {
+  return scene.add.container(0, 0, [
+    scene.add.ellipse(0, 0, 24, 11, 0xffd166, 0.5),
+    scene.add.rectangle(0, -9, 8, 14, 0xb5793f),
+    scene.add.circle(0, -20, 5, 0xe0a868),
   ]);
 }
 

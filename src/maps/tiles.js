@@ -24,4 +24,6 @@ export const TILES = {
   20: { name: 'holdgomba', color: 0x4b5a78, prop: 'mushroom' },
   21: { name: 'híd', color: 0x7a5a3c, walkable: true },
   22: { name: 'szőnyeg', color: 0x8c2f45, walkable: true },
+  23: { name: 'sátor', color: 0xcfa062, prop: 'tent' },
+  24: { name: 'tábortűz', color: 0xcfa062, prop: 'campfire' },
 };

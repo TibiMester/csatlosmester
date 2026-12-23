@@ -11,6 +11,9 @@ import valley from './valley.json' with { type: 'json' };
 //   portal: átjáró. to: melyik térképre visz, target: ott melyik átjáróhoz,
 //   kind: portal, tunnel vagy gate, hidden: nem látszik a kis térképen.
 //   chest: láda, a neve a benne lévő tárgy az items.js-ből.
+//   npc: szereplő, a neve a story/characters.js-ből.
+//   pickup: felvehető küldetéstárgy, title a felirata.
+//   quest és stage: ha van, csak a küldetés ezen szakaszában látszik.
 //   sealed: zárt kapu, a text felirattal.
 export const START_MAP = 'castle';
 
@@ -42,6 +45,8 @@ function readMap({ width, height, tileheight, layers, properties }) {
     portals: ofType('portal'),
     enemies: ofType('enemy'),
     chests: ofType('chest'),
+    npcs: ofType('npc'),
+    pickups: ofType('pickup'),
     sealed: ofType('sealed'),
   };
 }

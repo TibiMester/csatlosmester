@@ -2,22 +2,25 @@ import * as Phaser from 'phaser';
 import { enemies } from '../enemies.js';
 import {
   allGroupsDefeated, chestsOn, completeState, createGameState, finishBattle, flee, getCreature, getGroup, groupsOn, hasLivingCreature,
-  recruit, returnCreatures, travel, updateRoaming, wildOn,
+  pickupsOn, recruit, returnCreatures, travel, updateRoaming, wildOn,
 } from '../gameState.js';
 import { takeItem } from '../inventory.js';
 import { gridToScreen } from '../iso.js';
 import { items } from '../items.js';
 import { START_MAP, maps } from '../maps/index.js';
 import { canStand, moveHero } from '../movement.js';
+import { updateStory } from '../quests.js';
 import { loadGame, saveGame } from '../save.js';
+import { characters } from '../story/characters.js';
+import { dialogueOf } from '../story/dialogues.js';
 import { Controls } from '../ui/Controls.js';
 import { Minimap } from '../ui/Minimap.js';
-import { createChest, createGround, createPortal, createScenery } from '../ui/mapArt.js';
+import { createChest, createGround, createPickup, createPortal, createScenery } from '../ui/mapArt.js';
 import { HERO_LOOK, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const HERO_SPEED = 170; // képernyőpont másodpercenként
 const REACH = 1.5; // ennyi mezőről lehet toborozni vagy harcot kezdeni
-const PORTAL_REACH = 1.2; // ennyi mezőről lehet belépni egy átjáróba vagy ládát nyitni
+const PORTAL_REACH = 1.2; // ennyi mezőről lehet belépni, ládát nyitni vagy beszélgetni
 const FADE_TIME = 250; // ennyi ezredmásodperc az elsötétedés utazáskor
 
 const NAMES_SHOWN = 5; // ennél nagyobb csapatnak csak a létszámát írja ki
@@ -60,6 +63,9 @@ export class MapScene extends Phaser.Scene {
     this.enterButton = createButton(this, 'Belépés', () => this.enterPortal());
 
     this.chestButton = createButton(this, 'Kinyitás', () => this.openChest());
+    this.talkButton = createButton(this, 'Beszélgetés', () => this.talk());
+    this.pickupButton = createButton(this, 'Felvétel', () => this.pickUp());
+    this.questButton = createButton(this, 'Küldetések', () => this.showQuests(), 'K').setFontSize(14).setPadding(10, 8);
     this.bagButton = createButton(this, 'Hátizsák', () => this.showInventory(), 'B').setFontSize(14).setPadding(10, 8);
     this.storyButton = createButton(this, 'Történet', () => this.showStory(), 'T').setFontSize(14).setPadding(10, 8);
     this.newGameButton = createButton(this, 'Új játék', () => this.askNewGame(), 'N').setFontSize(14).setPadding(10, 8);
@@ -67,14 +73,17 @@ export class MapScene extends Phaser.Scene {
     this.creatureFigures = [];
     this.groupFigures = [];
     this.chestFigures = [];
+    this.npcFigures = [];
+    this.pickupFigures = [];
     this.refreshFigures();
     this.updateButtons();
 
     this.layout();
     this.scale.on('resize', this.layout, this);
     this.events.on('wake', this.onWake, this);
+    this.events.on('resume', this.onTalkEnd, this);
     if (isNewGame || !saved) {
-      this.showMessage('A vörös szőnyegen lefelé érsz a kapuhoz. Azon túl, a Völgyben csatlósok várnak.');
+      this.showMessage('Hajnalvár. Beszélj Orsóval, a várnaggyal! Felkiáltójel van a feje fölött.');
       this.showStory();
     }
     if (arrived) {
@@ -85,6 +94,7 @@ export class MapScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.layout, this);
       this.events.off('wake', this.onWake, this);
+      this.events.off('resume', this.onTalkEnd, this);
       this.game.events.off('hidden', this.save, this);
       this.textures.remove(this.ground.key); // nagy kép, ne foglalja a memóriát
     });
@@ -134,6 +144,38 @@ export class MapScene extends Phaser.Scene {
     this.scene.sleep();
   }
 
+  showQuests() {
+    if (this.traveling) return;
+    this.controls.release();
+    this.scene.launch('QuestScene', { state: this.state });
+    this.scene.sleep();
+  }
+
+  // A párbeszéd alatt a térkép látszik, de áll. A gombok addig eltűnnek.
+  talk() {
+    this.controls.release();
+    for (const label of [...this.screenLabels, this.talkButton, this.infoLabel]) label.setVisible(false);
+    this.scene.launch('DialogueScene', { state: this.state, characterId: this.nearbyNpc.name });
+    this.scene.pause();
+  }
+
+  onTalkEnd(sys, { message }) {
+    for (const label of [...this.screenLabels, this.infoLabel]) label.setVisible(true);
+    this.save();
+    this.refreshFigures();
+    this.updateButtons();
+    if (message) this.showMessage(message);
+  }
+
+  pickUp() {
+    const { name, title } = this.nearbyPickup;
+    this.state.story.found.push(name);
+    const task = updateStory(this.state);
+    this.save();
+    this.refreshFigures();
+    this.showMessage(`Felvetted: ${title}${task ? `\n${task}` : ''}`);
+  }
+
   openChest() {
     const { name } = this.nearbyChest;
     takeItem(this.state, name);
@@ -159,9 +201,11 @@ export class MapScene extends Phaser.Scene {
     });
   }
 
-  // Újrarajzolja a térképen látható lényeket, ellenfeleket, ládákat és a csapat névsorát.
+  // Újrarajzolja a térképen látható lényeket, ellenfeleket, ládákat, szereplőket és a csapat névsorát.
   refreshFigures() {
-    for (const { figure } of [...this.creatureFigures, ...this.groupFigures, ...this.chestFigures]) figure.destroy();
+    for (const { figure } of [
+      ...this.creatureFigures, ...this.groupFigures, ...this.chestFigures, ...this.npcFigures, ...this.pickupFigures,
+    ]) figure.destroy();
     const draw = (item, look) => {
       const figure = createFigure(this, look);
       this.placeFigure(figure, item);
@@ -173,24 +217,51 @@ export class MapScene extends Phaser.Scene {
       const { look } = enemies[getGroup(this.state, item.id).leader];
       return draw(item, { ...look, scale: look.scale * 1.35 });
     });
-    this.chestFigures = chestsOn(this.state, this.state.map).map((chest) => {
-      const figure = createChest(this);
-      this.placeFigure(figure, chest);
-      return { ...chest, figure };
-    });
+    const put = (item, figure) => {
+      this.placeFigure(figure, item);
+      return { ...item, figure };
+    };
+    this.chestFigures = chestsOn(this.state, this.state.map).map((chest) => put(chest, createChest(this)));
+    this.pickupFigures = pickupsOn(this.state, this.state.map).map((pickup) => put(pickup, createPickup(this)));
+    this.npcFigures = this.map.npcs.map((npc) => put(npc, this.createNpc(npc.name)));
     const { team } = this.state;
     const names = team.map((id) => getCreature(this.state, id).name).join(', ');
     this.teamLabel.setText(`Csatlósok: ${team.length > NAMES_SHOWN ? team.length : names || 'még nincs'}`);
   }
 
+  // Felkiáltójel jelzi, ha a szereplőnek új mondanivalója van.
+  createNpc(characterId) {
+    const figure = createFigure(this, characters[characterId].look);
+    if (dialogueOf(this.state, characterId).hasNews) {
+      figure.add(this.add.text(0, -60, '!', { fontFamily: 'sans-serif', fontSize: '30px', fontStyle: 'bold', color: '#ffd166', stroke: '#1b1f2a', strokeThickness: 6 }).setOrigin(0.5));
+    }
+    return figure;
+  }
+
+  // Ezek mindig látszanak, a többi gomb a helyzettől függ (updateButtons).
+  get screenLabels() {
+    return [this.newGameButton, this.storyButton, this.bagButton, this.questButton];
+  }
+
   updateButtons() {
     const { col, row } = this.heroPos;
     const findNear = (items, reach = REACH) => items.find((item) => Math.hypot(item.col - col, item.row - row) <= reach);
-    this.nearbyChest = findNear(this.chestFigures, PORTAL_REACH);
-    this.nearby = this.nearbyChest ? undefined : findNear(this.creatureFigures);
-    this.nearbyGroup = this.nearbyChest || this.nearby ? undefined : findNear(this.groupFigures);
-    this.nearbyPortal = this.nearbyChest || this.nearby || this.nearbyGroup ? undefined : findNear(this.map.portals, PORTAL_REACH);
+    // Egyszerre csak egy gomb látszik: az első, ami a közelben van.
+    let isTaken = false;
+    const pickNear = (items, reach) => {
+      const found = isTaken ? undefined : findNear(items, reach);
+      isTaken ||= Boolean(found);
+      return found;
+    };
+    this.nearbyNpc = pickNear(this.npcFigures, PORTAL_REACH);
+    this.nearbyChest = pickNear(this.chestFigures, PORTAL_REACH);
+    this.nearbyPickup = pickNear(this.pickupFigures, PORTAL_REACH);
+    this.nearby = pickNear(this.creatureFigures);
+    this.nearbyGroup = pickNear(this.groupFigures);
+    this.nearbyPortal = pickNear(this.map.portals, PORTAL_REACH);
     this.nearbySealed = findNear(this.map.sealed);
+    this.talkButton.setVisible(Boolean(this.nearbyNpc));
+    this.pickupButton.setVisible(Boolean(this.nearbyPickup));
     this.chestButton.setVisible(Boolean(this.nearbyChest));
     this.recruitButton.setVisible(Boolean(this.nearby));
     this.fightButton.setVisible(Boolean(this.nearbyGroup));
@@ -200,13 +271,16 @@ export class MapScene extends Phaser.Scene {
       portal: this.map.portals.filter(({ hidden }) => !hidden),
       creature: this.creatureFigures,
       enemy: this.groupFigures,
+      npc: this.npcFigures,
       hero: [this.heroPos],
     });
   }
 
   // A gomb fölötti felirat: ki ez a csatlós, milyen nehéz az ellenfél, hova visz az átjáró.
   describeNearby() {
+    if (this.nearbyNpc) return characters[this.nearbyNpc.name].name;
     if (this.nearbyChest) return 'Régi láda';
+    if (this.nearbyPickup) return this.nearbyPickup.title;
     if (this.nearby) {
       const { name, kind } = getCreature(this.state, this.nearby.id);
       return `${name} (${kind})`;
@@ -259,6 +333,7 @@ export class MapScene extends Phaser.Scene {
     const group = getGroup(this.state, groupId);
     const onResult = (result) => {
       const progress = finishBattle(this.state, { groupId, ...result });
+      this.newTask = progress.task;
       this.save();
       return progress;
     };
@@ -270,7 +345,7 @@ export class MapScene extends Phaser.Scene {
   // Visszatérés a történetből, a toborzásból vagy a csatából. Az eredmény itt már
   // el van mentve.
   onWake(sys, result) {
-    if (result.story || result.inventory) return;
+    if (result.story || result.closed) return;
     if (result.group) this.onBattleEnd(result);
     else this.onRecruitEnd(result);
   }
@@ -280,7 +355,7 @@ export class MapScene extends Phaser.Scene {
     this.refreshFigures();
     const { name } = result.group;
     if (result.won && !this.wasFinished && allGroupsDefeated(this.state)) this.showMessage('Minden ellenséget legyőztél! A vidék a tiéd.');
-    else if (result.won) this.showMessage(`${name} legyőzve!`);
+    else if (result.won) this.showMessage(`${name} legyőzve!${this.newTask ? `\n${this.newTask}` : ''}`);
     else if (hasLivingCreature(this.state)) this.showMessage('Aki harcolt, mind odaveszett.');
     else this.showMessage('Minden csatlós elesett. Az „Új játék” gombbal újrakezdheted.');
   }
@@ -293,7 +368,7 @@ export class MapScene extends Phaser.Scene {
   showMessage(text) {
     this.message.setText(text).setAlpha(1);
     this.tweens.killTweensOf(this.message);
-    this.tweens.add({ targets: this.message, alpha: 0, delay: 3500, duration: 500 });
+    this.tweens.add({ targets: this.message, alpha: 0, delay: 2000 + text.length * 40, duration: 500 });
   }
 
   layout() {
@@ -304,9 +379,12 @@ export class MapScene extends Phaser.Scene {
     this.recruitButton.setPosition(width / 2, height - 50);
     this.fightButton.setPosition(width / 2, height - 50);
     this.chestButton.setPosition(width / 2, height - 50);
-    this.bagButton.setPosition(62, 108);
+    this.talkButton.setPosition(width / 2, height - 50);
+    this.pickupButton.setPosition(width / 2, height - 50);
+    this.bagButton.setPosition(62, 148);
+    this.questButton.setPosition(62, 192);
     this.enterButton.setPosition(width / 2, height - 50);
-    this.minimap.setPosition(width - 70, 92);
+    this.minimap.setPosition(width - 70, 134);
     this.newGameButton.setPosition(56, height - 28);
     this.storyButton.setPosition(width - 56, height - 28);
   }

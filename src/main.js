@@ -1,7 +1,9 @@
 import * as Phaser from 'phaser';
 import { BattleScene } from './scenes/BattleScene.js';
+import { DialogueScene } from './scenes/DialogueScene.js';
 import { InventoryScene } from './scenes/InventoryScene.js';
 import { MapScene } from './scenes/MapScene.js';
+import { QuestScene } from './scenes/QuestScene.js';
 import { RecruitScene } from './scenes/RecruitScene.js';
 import { StoryScene } from './scenes/StoryScene.js';
 
@@ -12,7 +14,7 @@ const game = new Phaser.Game({
   backgroundColor: '#1b1f2a',
   pixelArt: true,
   scale: { mode: Phaser.Scale.RESIZE },
-  scene: [MapScene, RecruitScene, BattleScene, StoryScene, InventoryScene],
+  scene: [MapScene, RecruitScene, BattleScene, StoryScene, InventoryScene, QuestScene, DialogueScene],
 });
 
 // Csak fejlesztés közben: a böngésző konzoljából elérhető a játék.

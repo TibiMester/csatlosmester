@@ -1,7 +1,8 @@
 import { chargeNeeded } from './battle/abilities.js';
 
 // A tárgyak. Mindegyikből egy van a játékban: ládában (a térképek chest
-// objektumai) vagy egy ellenséges csapatnál (az enemies.js loot mezője).
+// objektumai), egy ellenséges csapatnál (az enemies.js loot mezője), vagy egy
+// küldetés jutalma (story/dialogues.js).
 // slot: felszerelés vagy talizmán, egy csatlósnál mindkettőből egy lehet.
 // text: ezt látja a játékos. apply: a csata elején beállítja a hatást a viselőn
 // (a mezők magyarázata a battle/battle.js createFighter függvényében van).
@@ -72,6 +73,16 @@ export const items = {
       fighter.attackTime /= 1.2;
     },
   },
+  tribeBanner: {
+    name: 'Törzsi zászló',
+    slot: 'gear',
+    icon: '🚩',
+    text: '+15% sebzés, és 40 pontos pajzzsal kezd.',
+    apply(fighter) {
+      fighter.damage *= 1.15;
+      fighter.shield += 40;
+    },
+  },
 
   whiteFeather: {
     name: 'Megmentő tollpihe',
@@ -134,6 +145,27 @@ export const items = {
     text: 'Aki közelről megüti, 6 sebzést kap.',
     apply(fighter) {
       fighter.thorns = 6;
+    },
+  },
+  boneAmulet: {
+    name: 'Csontamulett',
+    slot: 'charm',
+    icon: '🦴',
+    text: '+15% életerő és +15% sebzés.',
+    apply(fighter) {
+      fighter.maxLife *= 1.15;
+      fighter.life = fighter.maxLife;
+      fighter.damage *= 1.15;
+    },
+  },
+  luckyHorse: {
+    name: 'Szerencsefakó',
+    slot: 'charm',
+    icon: '🐴',
+    text: 'Gyorsabban lép, és az első 2 találat elsuhan mellette.',
+    apply(fighter) {
+      fighter.moveTime *= 0.6;
+      fighter.dodges += 2;
     },
   },
 };

@@ -135,6 +135,14 @@
     {
      "id": 21,
      "type": "szőnyeg"
+    },
+    {
+     "id": 22,
+     "type": "sátor"
+    },
+    {
+     "id": 23,
+     "type": "tábortűz"
     }
    ]
   }

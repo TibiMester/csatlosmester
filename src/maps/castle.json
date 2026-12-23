@@ -11,7 +11,7 @@
  "tilewidth": 64,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 11,
+ "nextobjectid": 12,
  "properties": [
   {
    "name": "name",
@@ -130,6 +130,14 @@
     {
      "id": 21,
      "type": "szőnyeg"
+    },
+    {
+     "id": 22,
+     "type": "sátor"
+    },
+    {
+     "id": 23,
+     "type": "tábortűz"
     }
    ]
   }
@@ -415,6 +423,19 @@
      "point": true,
      "x": 208,
      "y": 368,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 11,
+     "name": "orso",
+     "type": "npc",
+     "point": true,
+     "x": 432,
+     "y": 400,
      "width": 0,
      "height": 0,
      "rotation": 0,

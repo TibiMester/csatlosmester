@@ -36,6 +36,7 @@ export function enemyStats(enemy, power) {
 // Az állandó ellenséges csapatok a térképen.
 // Hogy hol állnak, az a térképen van (enemy objektum). leader: ki látszik
 // belőlük a térképen. loot (nem kötelező): ezt a tárgyat őrzik (items.js).
+// helped (nem kötelező): ha megvan ez a döntés (flag), ennyi az erejük.
 // level, advised és advisedLevel: a nehézség, az ajánlott létszám és szint, ezt a játékos harc
 // előtt látja. power: ennyiszer erősebbek az alapnál. xp: ennyi
 // tapasztalati pontot kap érte minden túlélő harcos.
@@ -174,6 +175,25 @@ export const enemyGroups = {
       { enemy: 'shadowArcher', col: 1, row: 0 },
       { enemy: 'shadowArcher', col: 2, row: 0 },
       { enemy: 'shadowArcher', col: 4, row: 0 },
+    ],
+  },
+  // A Nagy Dob küldetés csatája. Ha a két törzs összefogott, könnyebb.
+  drumRitual: {
+    name: 'Árnyak a dobkörnél',
+    level: 'nehéz',
+    advised: 5,
+    advisedLevel: 3,
+    power: 1.5,
+    helped: { flag: 'drumShared', power: 1.3 },
+    xp: 3,
+    leader: 'shadow',
+    fighters: [
+      { enemy: 'shadow', col: 1, row: 3 },
+      { enemy: 'shadow', col: 2, row: 3 },
+      { enemy: 'shadow', col: 4, row: 3 },
+      { enemy: 'hound', col: 0, row: 2 },
+      { enemy: 'shadowArcher', col: 2, row: 1 },
+      { enemy: 'shadowArcher', col: 3, row: 1 },
     ],
   },
 };

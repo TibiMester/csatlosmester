@@ -5,6 +5,7 @@ import { takeItem } from './inventory.js';
 import { levelOf } from './levels.js';
 import { START_MAP, maps } from './maps/index.js';
 import { isWalkable } from './movement.js';
+import { createStory, hasFlag, isRevealed, updateStory } from './quests.js';
 import { MAX_THREAT, createRoaming, roamingGroup } from './roaming.js';
 
 const ROAMING_ID = 'roaming';
@@ -28,6 +29,7 @@ export function createGameState() {
     wild: [], // a térképeken várakozó csatlósok: { id, map, col, row }
     items: [], // a megszerzett tárgyak (inventory.js)
     equipment: {}, // melyik csatlós mit visel
+    story: createStory(), // a küldetések állása (quests.js)
     formation: [], // a legutóbbi felállás: { id, col, row }
     threat: 0, // veszélyszint: ettől függ a következő kóborló csapat ereje
     roaming: null, // a kóborló csapat és a helye (roaming.js)
@@ -92,8 +94,8 @@ function placeWild(state, id, mapId, heroPos, random) {
 
 // Véletlen szabad hely egy térképen, távol a hőstől és mindentől, ami ott van.
 function findSpot(state, mapId, heroPos, random) {
-  const { tiles, portals, sealed, chests } = maps[mapId];
-  const others = [...wildOn(state, mapId), ...groupsOn(state, mapId), ...portals, ...sealed, ...chests];
+  const { tiles, enemies, portals, sealed, chests, npcs, pickups } = maps[mapId];
+  const others = [...wildOn(state, mapId), ...groupsOn(state, mapId), ...enemies, ...portals, ...sealed, ...chests, ...npcs, ...pickups];
   if (state.map === mapId) others.push(heroPos);
   const spots = [];
   tiles.forEach((line, y) => {
@@ -125,7 +127,8 @@ function removeWild(state, id) {
 
 // Csata vége: az elesettek végleg elvesznek, a legyőzött csapat eltűnik, a
 // túlélők fejlődnek. Az elesettek tárgyai visszakerülnek a hátizsákba.
-// Visszaadja, mennyi TP járt fejenként, ki lépett szintet, és mi a zsákmány.
+// Visszaadja, mennyi TP járt fejenként, ki lépett szintet, mi a zsákmány, és
+// mi az új teendő, ha egy küldetés továbblépett.
 export function finishBattle(state, { groupId, won, fallen, formation }) {
   state.team = state.team.filter((id) => !fallen.includes(id));
   state.formation = formation.filter(({ id }) => !fallen.includes(id));
@@ -137,7 +140,7 @@ export function finishBattle(state, { groupId, won, fallen, formation }) {
   state.threat = Math.max(1, Math.min(MAX_THREAT, state.threat + (won ? 1 : -2)));
   if (isRoaming) state.roaming = null;
   if (!state.roaming) state.roamingAt = state.playTime + ROAMING_DELAY;
-  if (!won) return { xp: 0, levelUps: [], loot: null };
+  if (!won) return { xp: 0, levelUps: [], loot: null, task: null };
 
   if (!isRoaming) state.defeated.push(groupId);
   const levelUps = [];
@@ -147,7 +150,7 @@ export function finishBattle(state, { groupId, won, fallen, formation }) {
     if (levelOf(before + xp) > levelOf(before)) levelUps.push({ id, level: levelOf(before + xp) });
   }
   const isNew = Boolean(loot) && takeItem(state, loot);
-  return { xp, levelUps, loot: isNew ? loot : null };
+  return { xp, levelUps, loot: isNew ? loot : null, task: updateStory(state) };
 }
 
 // Teljesült-e a visszatérés feltétele? Új feltétel (például egy küldetés
@@ -181,7 +184,7 @@ function landOf(race) {
 // Az egyik térképen most látható ellenséges csapatok: { id, col, row }.
 export function groupsOn(state, mapId) {
   const groups = maps[mapId].enemies
-    .filter(({ name }) => !state.defeated.includes(name))
+    .filter((place) => !state.defeated.includes(place.name) && isRevealed(state, place))
     .map(({ name, col, row }) => ({ id: name, col, row }));
   const { roaming } = state;
   if (roaming?.map === mapId) groups.push({ id: ROAMING_ID, col: roaming.col, row: roaming.row });
@@ -189,7 +192,10 @@ export function groupsOn(state, mapId) {
 }
 
 export function getGroup(state, id) {
-  return id === ROAMING_ID ? roamingGroup(state.roaming) : enemyGroups[id];
+  if (id === ROAMING_ID) return roamingGroup(state.roaming);
+  const group = enemyGroups[id];
+  const isHelped = group.helped && hasFlag(state, group.helped.flag);
+  return isHelped ? { ...group, power: group.helped.power } : group;
 }
 
 // Ha eljött az ideje, megjelenik egy új kóborló csapat. Igazat ad vissza, ha most jött.
@@ -212,6 +218,11 @@ export function travel(state, { to, target }) {
 // Az egyik térképen még kinyitatlan ládák. A nevük a bennük lévő tárgy.
 export function chestsOn(state, mapId) {
   return maps[mapId].chests.filter(({ name }) => !state.items.includes(name));
+}
+
+// Az egyik térképen most felvehető küldetéstárgyak.
+export function pickupsOn(state, mapId) {
+  return maps[mapId].pickups.filter((place) => !state.story.found.includes(place.name) && isRevealed(state, place));
 }
 
 export function allGroupsDefeated(state) {

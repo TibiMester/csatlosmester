@@ -4,7 +4,7 @@
 //   1. növeld a SAVE_VERSION értékét,
 //   2. írj egy átalakítást a MIGRATIONS listába a régi verziószám alá,
 //   3. próbáld ki egy régi mentéssel.
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 const KEY = 'csatlosmester-mentes';
 const BACKUP_KEY = 'csatlosmester-hibas-mentes';
@@ -50,6 +50,11 @@ const MIGRATIONS = {
     const earned = state.defeated.filter((group) => loot[group]).map((group) => loot[group]);
     return { heroPos, state: { ...state, items: earned, equipment: {} } };
   },
+  // 7: küldetések.
+  6: ({ state, heroPos }) => ({
+    heroPos,
+    state: { ...state, story: { stages: {}, flags: [], found: [], lights: [] } },
+  }),
 };
 
 // data: { state, heroPos }. Igazat ad vissza, ha sikerült menteni.
