@@ -25,6 +25,11 @@ export const enemies = {
     look: { body: 0x14061f, head: 0xff1f3d, scale: 1.7 },
     stats: { life: 1250, damage: 40, attackTime: 1.3, range: 1, moveTime: 0.6, ability: 'whirl' },
   },
+  morvan: {
+    name: 'Morvan',
+    look: { body: 0x0c0716, head: 0xe8dcff, scale: 1.75 },
+    stats: { life: 1500, damage: 42, attackTime: 1.2, range: 1, moveTime: 0.5, ability: 'whirl' },
+  },
   gatekeeper: {
     name: 'Kapuőr',
     look: { body: 0x1a1030, head: 0xc77dff, scale: 1.45 },
@@ -289,5 +294,24 @@ export const enemyGroups = {
     gold: 80,
     leader: 'shadow',
     fighters: [],
+  },
+  // A végső csata a trónteremben.
+  morvan: {
+    name: 'Morvan, az Árnyúr',
+    level: 'nagyon nehéz',
+    advised: 5,
+    advisedLevel: 5,
+    power: 1.3,
+    xp: 5,
+    gold: 150,
+    leader: 'morvan',
+    fighters: [
+      { enemy: 'morvan', col: 2, row: 2 },
+      { enemy: 'shadow', col: 1, row: 3 },
+      { enemy: 'shadow', col: 3, row: 3 },
+      { enemy: 'hound', col: 5, row: 2 },
+      { enemy: 'shadowArcher', col: 1, row: 0 },
+      { enemy: 'shadowArcher', col: 4, row: 0 },
+    ],
   },
 };

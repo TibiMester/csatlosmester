@@ -31,6 +31,8 @@ export const characters = {
   konder: { name: 'Kondér, álomszakács', look: { body: 0xe8e4d8, head: races.night.color, scale: 0.95 } },
   mistShade: { name: 'Egy alak a ködben', look: { body: 0x9fb4cc, head: 0xdbe8f5, alpha: 0.6 } },
   tusi: { name: 'Tüsi, a sündisznó', look: { body: 0x7a5c44, head: 0xc9a07a, scale: 0.5, alpha: 0.75 } },
+  morvanLord: { name: 'Morvan, az Árnyúr', look: { body: 0x0c0716, head: 0xff1f3d, scale: 1.75 } },
+  morvanMan: { name: 'Morvan', look: { body: 0x3b3f63, head: 0xffd9b3, scale: 1.1 } },
   mirrorVoice: { name: 'Hang a tükörből', look: { body: 0x3a1a22, head: 0x8f86ad, alpha: 0.7 } },
   morvan: { name: 'Morvan levele', look: { body: 0x3a2a55, head: 0xf2e3c9, scale: 1.2 } },
 

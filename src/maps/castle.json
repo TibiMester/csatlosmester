@@ -11,7 +11,7 @@
  "tilewidth": 64,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 16,
+ "nextobjectid": 17,
  "properties": [
   {
    "name": "name",
@@ -574,6 +574,25 @@
        "name": "flag",
        "type": "string",
        "value": "acornCastle"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "morvanMan",
+     "type": "npc",
+     "point": true,
+     "x": 528,
+     "y": 336,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "flag",
+       "type": "string",
+       "value": "endingRedeem"
       }
      ]
     }

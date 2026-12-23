@@ -3,6 +3,7 @@ import { addPotion, potions } from '../potions.js';
 import { addFlag, hasBadMushroom, hasFlag, reward, setStage, stageOf, updateStory, waitingShade } from '../quests.js';
 import { fallenSpeaker } from './characters.js';
 import { farewells } from './farewells.js';
+import { throneDialogues } from './throne.js';
 
 // A párbeszédek. Szereplőnként egy lista: mindig az első érvényes (when)
 // beszélgetés jön, ezért a legáltalánosabb van a végén.
@@ -284,6 +285,8 @@ const orcEnvoys = envoy('orc', {
 });
 
 export const dialogues = {
+  ...throneDialogues,
+
   orso: [
     {
       when: (state) => stageOf(state, 'deadLetters') === 'carry' && !hasFlag(state, 'letterOrso') && Boolean(stageOf(state, 'fourLights')),
@@ -374,6 +377,28 @@ export const dialogues = {
         ['orso', 'Egy nép már bízik benned. Ne feledd: a bizalom nem jutalom, hanem kölcsön. Mindig vissza kell adni.'],
       ],
       effect: (state) => addFlag(state, 'orsoOrc'),
+    },
+    {
+      when: (state) => hasFlag(state, 'endingRedeem') && !hasFlag(state, 'orsoEnd'),
+      hasNews: true,
+      lines: [
+        ['orso', 'Hazahoztad. Húsz éve teszek ki egy második csészét reggelente. Ma végre nem maradt tele.'],
+        ['orso', 'Nem lesz könnyű neki. Az emberek félnek tőle, ő meg saját magától. De itt van, és ez a fő.'],
+        ['orso', 'Néhány kóbor árny még bolyong odakint. Nem tudják, hogy vége. Ha találkozol velük, segíts nekik elaludni.'],
+        ['orso', 'Köszönöm, mester. Tudod, hogy most már senki sem hív az utolsónak?'],
+      ],
+      effect: (state) => addFlag(state, 'orsoEnd'),
+    },
+    {
+      when: (state) => hasFlag(state, 'endingDefeat') && !hasFlag(state, 'orsoEnd'),
+      hasNews: true,
+      lines: [
+        ['orso', 'Vége van, ugye? Éreztem. Hajnalban elhallgatott valami, ami húsz éve zúgott a fejemben.'],
+        ['orso', 'Felírtam a falra a nevét. Nem az Árnyúrét. Morvanét. A barátom volt, és egyszer régen jó mester.'],
+        ['orso', 'Néhány kóbor árny még bolyong odakint. Nem tudják, hogy vége. Ha találkozol velük, segíts nekik elaludni.'],
+        ['orso', 'Köszönöm, hogy véget vetettél neki. Neki is jobb így. Azt hiszem. Remélem.'],
+      ],
+      effect: (state) => addFlag(state, 'orsoEnd'),
     },
     {
       when: (state) => state.dead.length > 0,

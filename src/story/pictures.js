@@ -12,6 +12,13 @@ const HERO = 0xd1495b;
 const MORVAN = 0x3b3f63;
 const STONE = 0xfff0a8;
 const EYES = 0xff2d4a;
+// Ugyanabban a sorrendben, mint a PEOPLES.
+const LANDSCAPES = {
+  orc: { top: 0xe0905a, bottom: 0xffe0b0, far: 0xa4502f, near: 0xcfa062 },
+  dwarf: { top: 0x2b2320, bottom: 0x8a6a4a, far: 0x4a3f38, near: 0x6a5d53 },
+  forest: { top: 0x8fd0c0, bottom: 0xf0ffd0, far: 0x2c5a34, near: 0x3f7a45 },
+  night: { top: 0x141833, bottom: 0x5a5f96, far: 0x2a3158, near: 0x4b5a78 },
+};
 
 // --- A képek ---
 
@@ -132,6 +139,112 @@ export function journey(scene, layer) {
   const hero = cloaked(scene, layer, W / 2, 375, 2.3, HERO, SKIN);
   move(scene, { targets: hero, y: 369, duration: 420 });
   glow(scene, layer, 204, 335, 18, STONE);
+}
+
+// --- A zárójelenet képei ---
+
+export function stoneBreaks(scene, layer) {
+  sky(scene, layer, 0x120a22, 0xe0a070);
+  floor(scene, layer, 310, 0x2a1f38);
+  glow(scene, layer, W / 2, 200, 110, STONE);
+  [[95, 230, -30], [140, 150, 15], [222, 145, -12], [268, 225, 35], [180, 262, 5]].forEach(([x, y, angle]) => {
+    const piece = add(layer, scene.add.triangle(x, y, 0, 26, 12, 0, 24, 26, 0x1a1026)).setAngle(angle);
+    move(scene, { targets: piece, y: y - 12, angle: angle + 20, duration: 1800 });
+  });
+  cloaked(scene, layer, 110, 350, 2.2, HERO, SKIN);
+  cloaked(scene, layer, 255, 355, 2.2, MORVAN, SKIN);
+  sparks(scene, layer, W / 2, 260, 140, 0x8f7ab8);
+}
+
+export function emptyThrone(scene, layer) {
+  sky(scene, layer, 0x3a3560, 0xffcf9a);
+  floor(scene, layer, 300, 0x4a4560);
+  add(layer, scene.add.rectangle(W / 2, 215, 90, 170, 0x2a2240));
+  add(layer, scene.add.rectangle(W / 2, 285, 116, 36, 0x3a3155));
+  const cloak = add(layer, scene.add.graphics());
+  cloak.fillStyle(MORVAN).fillPoints(points([148, 268, 212, 268, 226, 345, 168, 330, 128, 342]), true);
+  glow(scene, layer, W / 2, 80, 40, 0xffe9b0);
+  sparks(scene, layer, W / 2, 250, 90, STONE);
+}
+
+export function reunion(scene, layer) {
+  sky(scene, layer, 0x0d1022, 0x4b5a78);
+  glow(scene, layer, 280, 80, 34, 0xdfe8ff);
+  floor(scene, layer, 300, 0x39465f);
+  cloaked(scene, layer, 150, 345, 2.4, MORVAN, SKIN);
+  add(layer, scene.add.ellipse(225, 335, 46, 30, 0x7a5c44, 0.85));
+  for (let i = 0; i < 7; i++) add(layer, scene.add.triangle(206 + i * 6, 319 - Math.sin((i / 6) * Math.PI) * 6, 0, 12, 4, 0, 8, 12, 0xb79a7c, 0.9));
+  add(layer, scene.add.circle(249, 338, 4, 0x1b1216));
+  [[80, 300], [200, 285], [300, 310], [140, 380]].forEach(([x, y], i) => {
+    const mist = add(layer, scene.add.ellipse(x, y, 190, 30, 0xc9d6ea, 0.2));
+    move(scene, { targets: mist, x: x + 30, duration: 3000 + i * 500 });
+  });
+}
+
+export function memorial(scene, layer) {
+  sky(scene, layer, 0x232842, 0xd99a7a);
+  floor(scene, layer, 310, 0x4a4a62);
+  add(layer, scene.add.rectangle(W / 2, 205, 250, 200, 0x7d7f95)).setStrokeStyle(6, 0x5a5d75);
+  for (let row = 0; row < 6; row++) {
+    for (let col = 0; col < 3; col++) add(layer, scene.add.rectangle(108 + col * 72, 132 + row * 28, 40 + ((row * 7 + col * 13) % 18), 5, 0x4d4f63));
+  }
+  [70, 130, 230, 290].forEach((x) => {
+    add(layer, scene.add.rectangle(x, 338, 10, 20, 0xf2ead8));
+    flame(scene, layer, x, 328);
+  });
+  cloaked(scene, layer, W / 2, 375, 2, HERO, SKIN);
+}
+
+// Egy nép faluja, ahol újra béke van.
+export function village(scene, layer, race) {
+  const color = races[race].color;
+  const index = Object.keys(LANDSCAPES).indexOf(race);
+  const { top, bottom, far, near } = LANDSCAPES[race];
+  sky(scene, layer, top, bottom);
+  glow(scene, layer, 285, 85, 32, 0xfff3c4);
+  ridge(scene, layer, far, [235, 200, 225, 190, 230, 205]);
+  floor(scene, layer, 285, near);
+  house(scene, layer, 75, 300, 0x6b4a35, color);
+  house(scene, layer, 285, 305, 0x6b4a35, color);
+  flag(scene, layer, 170, 300, color);
+  const dancers = people(scene, layer, [[110, 360, index], [165, 372, index], [220, 368, index], [270, 358, index]], 1.4);
+  dancers.forEach((figure, i) => move(scene, { targets: figure, y: figure.y - 8, duration: 380 + i * 60 }));
+  sparks(scene, layer, W / 2, 290, 120, color);
+}
+
+export function littleOak(scene, layer) {
+  sky(scene, layer, 0x7fc0ee, 0xfff0c9);
+  floor(scene, layer, 310, 0x5f9a53);
+  add(layer, scene.add.rectangle(W / 2, 285, 26, 90, 0x7a5a3c));
+  const crown = [[-42, 0, 44], [42, 0, 44], [0, -42, 52], [0, 6, 46]].map(([x, y, radius]) => add(layer, scene.add.circle(W / 2 + x, 205 + y, radius, 0x7fc25a)));
+  crown.forEach((circle, i) => move(scene, { targets: circle, x: circle.x + 4, duration: 1500 + i * 150 }));
+  [-7, 7].forEach((x) => add(layer, scene.add.circle(W / 2 + x, 272, 4, 0xffffff)));
+  add(layer, scene.add.ellipse(222, 168, 34, 14, 0x6b4a2a));
+  add(layer, scene.add.circle(216, 158, 7, 0xd1495b));
+  add(layer, scene.add.circle(230, 158, 6, 0x5ab8ff));
+}
+
+// Ugyanaz a domb, mint a felvezető végén, de már árnyak nélkül, reggel.
+export function morningHill(scene, layer) {
+  sky(scene, layer, 0x6fb3e0, 0xffe2a8);
+  glow(scene, layer, 270, 130, 40, 0xfff3c4);
+  ridge(scene, layer, 0x7a8fb0, [215, 170, 205, 160, 210, 180]);
+  ridge(scene, layer, 0x5f9a68, [250, 262, 240, 258, 245, 255]);
+  ridge(scene, layer, 0x3f7a45, [400, 345, 318, 335, 372, 400]);
+  cloaked(scene, layer, 150, 325, 1.7, HERO, SKIN);
+  people(scene, layer, [[100, 338, 0], [196, 334, 1], [226, 345, 2], [72, 352, 3]], 1.2);
+  glow(scene, layer, 162, 298, 14, STONE);
+}
+
+export function dawn(scene, layer) {
+  sky(scene, layer, 0x4a4f8a, 0xffd08a);
+  ridge(scene, layer, 0x6a5a86, [250, 215, 240, 205, 245, 225]);
+  floor(scene, layer, 300, 0x4d8a55);
+  glow(scene, layer, W / 2, 190, 110, STONE);
+  crystal(scene, layer, W / 2, 190, 34, STONE);
+  people(scene, layer, [[60, 345, 0], [110, 362, 1], [250, 362, 2], [300, 345, 3]], 1.6);
+  cloaked(scene, layer, W / 2, 372, 1.9, HERO, SKIN);
+  sparks(scene, layer, W / 2, 230, 90, STONE);
 }
 
 // --- Építőelemek ---

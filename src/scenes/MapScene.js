@@ -10,11 +10,13 @@ import { gridToScreen } from '../iso.js';
 import { items } from '../items.js';
 import { START_MAP, maps } from '../maps/index.js';
 import { canStand, moveHero } from '../movement.js';
-import { isWallStanding, stageOf, updateStory } from '../quests.js';
+import { addFlag, hasFlag, isWallStanding, stageOf, updateStory } from '../quests.js';
 import { loadGame, saveGame } from '../save.js';
 import { shops } from '../shops.js';
 import { characters } from '../story/characters.js';
 import { dialogueOf } from '../story/dialogues.js';
+import { endingPages, hasEnding } from '../story/endings.js';
+import { introPages } from '../story/intro.js';
 import { Controls } from '../ui/Controls.js';
 import { Minimap } from '../ui/Minimap.js';
 import { createChest, createDoor, createGround, createPickup, createPortal, createScenery, createLantern, createMoonfire, createSpot, createWall } from '../ui/mapArt.js';
@@ -110,6 +112,7 @@ export class MapScene extends Phaser.Scene {
       this.cameras.main.fadeIn(FADE_TIME);
       this.showMessage(this.map.name);
     }
+    this.checkEnding(); // ha a játék a zárójelenet előtt szakadt félbe
     this.game.events.on('hidden', this.save, this); // lapváltáskor és bezáráskor is ment
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.layout, this);
@@ -213,8 +216,20 @@ export class MapScene extends Phaser.Scene {
   }
 
   showStory() {
+    const pages = hasEnding(this.state) ? [...introPages, ...endingPages(this.state)] : introPages;
+    this.openStory({ pages, lastHint: this.state.team.length > 0 ? 'Koppints a folytatáshoz' : undefined });
+  }
+
+  // A történet vége: a döntés után egyszer magától megjelenik.
+  showEnding() {
+    addFlag(this.state, 'endingSeen');
+    this.save();
+    this.openStory({ pages: endingPages(this.state), lastHint: 'Vége. Koppints, és menj tovább az utadon!' });
+  }
+
+  openStory(data) {
     this.controls.release();
-    this.scene.launch('StoryScene');
+    this.scene.launch('StoryScene', data);
     this.scene.sleep();
   }
 
@@ -255,6 +270,11 @@ export class MapScene extends Phaser.Scene {
     this.refreshFigures();
     this.updateButtons();
     if (message) this.showMessage(message);
+    this.checkEnding();
+  }
+
+  checkEnding() {
+    if (hasEnding(this.state) && !hasFlag(this.state, 'endingSeen')) this.showEnding();
   }
 
   pickUp() {

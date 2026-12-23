@@ -55,8 +55,10 @@ export const quests = {
         isDone: beaten('mirrorTeam'),
         next: 'throne',
       },
-      // A trónterem története a következő lépésben készül el.
-      throne: { task: () => 'Eljutottál a trónterem ajtajáig. Morvan a túloldalon vár. (A történet hamarosan folytatódik.)' },
+      throne: { task: (state) => `Nyitva a trónterem. Állj Morvan, az Árnyúr elé!${describeMemories(state)}` },
+      price: { task: () => 'Elfogadtad Morvan ajánlatát, de valami nagyon nincs rendben. Beszélj vele újra!' },
+      final: { task: () => 'Győzd le Morvant, az Árnyurat a trónteremben!', isDone: beaten('morvan'), next: 'decision' },
+      decision: { task: (state) => `Morvan legyőzve térdel a trónja előtt. Döntsd el, mi legyen a sorsa!${describeMemories(state)}` },
     },
   },
   warDrum: {
@@ -218,6 +220,26 @@ export const quests = {
   },
 };
 
+// Morvan megváltásához ennyi emlék kell arról, aki régen volt.
+export const REDEEM_GOAL = 2;
+
+// Milyen emlékeket gyűjtött a játékos a régi Morvanról? A sündisznó
+// történetét csak akkor, ha elhozta vagy elmeséltette, a búcsút csak akkor, ha
+// el is engedte a halottját.
+export function memoriesOf(state) {
+  return [
+    (hasFlag(state, 'memoryTaken') || hasFlag(state, 'memoryShared')) && 'hedgehog',
+    hasFlag(state, `farewell:${TUSI}`) && 'tusi',
+    stageOf(state, 'deadLetters') === 'done' && 'letter',
+    (hasFlag(state, 'mistFarewell') || hasFlag(state, 'mistForgiven')) && 'farewell',
+  ].filter(Boolean);
+}
+
+function describeMemories(state) {
+  const count = memoriesOf(state).length;
+  return ` Emlékek a régi Morvanról: ${count}/4${count < REDEEM_GOAL ? `. Ha meg akarod váltani, legalább ${REDEEM_GOAL} kell` : ', ennyi elég, hogy megváltsd'}.`;
+}
+
 export function createStory() {
   return {
     stages: {}, // melyik küldetés melyik szakasznál tart
@@ -293,10 +315,10 @@ export function hasBadMushroom(state) {
 }
 
 // Ki vár a hősre a ködben? A legutóbb elesett csatlós azonosítója, akitől még
-// nem búcsúzott el, utánuk Tüsi, végül null.
+// nem búcsúzott el, utánuk Tüsi (amíg Morvan haza nem tér hozzá), végül null.
 export function waitingShade(state) {
   const isWaiting = (id) => !hasFlag(state, `farewell:${id}`);
-  return state.dead.filter(isWaiting).at(-1) ?? (isWaiting(TUSI) ? TUSI : null);
+  return state.dead.filter(isWaiting).at(-1) ?? (isWaiting(TUSI) && !hasFlag(state, 'endingRedeem') ? TUSI : null);
 }
 
 // Áll-e még a mélykői téglafal?

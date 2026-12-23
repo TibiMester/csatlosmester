@@ -14,6 +14,12 @@ export class StoryScene extends Phaser.Scene {
     super('StoryScene');
   }
 
+  // pages: a mutatott lapok: { picture, text }. lastHint: az utolsó lap alján áll.
+  init({ pages = introPages, lastHint = 'Koppints, és kezdődjön a kaland!' }) {
+    this.pages = pages;
+    this.lastHint = lastHint;
+  }
+
   create() {
     this.picture = null;
     this.frame = this.add.rectangle(0, 0, PICTURE.width, PICTURE.height).setOrigin(0).setStrokeStyle(4, 0xffd166);
@@ -44,7 +50,7 @@ export class StoryScene extends Phaser.Scene {
   }
 
   get isWritten() {
-    return this.letters >= introPages[this.page].text.length;
+    return this.letters >= this.pages[this.page].text.length;
   }
 
   showPage(page) {
@@ -55,9 +61,9 @@ export class StoryScene extends Phaser.Scene {
       this.picture.destroy();
     }
     this.picture = this.add.container(0, 0).setDepth(-1);
-    introPages[page].picture(this, this.picture);
+    this.pages[page].picture(this, this.picture);
     this.cameras.main.fadeIn(350, 27, 31, 42);
-    this.pageLabel.setText(`${page + 1}/${introPages.length}`);
+    this.pageLabel.setText(`${page + 1}/${this.pages.length}`);
     this.layout();
   }
 
@@ -65,7 +71,7 @@ export class StoryScene extends Phaser.Scene {
     if (!this.isWritten) {
       this.letters = Infinity;
       this.writeText();
-    } else if (this.page < introPages.length - 1) {
+    } else if (this.page < this.pages.length - 1) {
       this.showPage(this.page + 1);
     } else {
       this.leave();
@@ -74,10 +80,10 @@ export class StoryScene extends Phaser.Scene {
 
   // A sortörést a teljes szövegből számolja, így írás közben nem ugrálnak a szavak.
   writeText() {
-    const lines = this.text.getWrappedText(introPages[this.page].text).map((line) => line.trim());
+    const lines = this.text.getWrappedText(this.pages[this.page].text).map((line) => line.trim());
     this.text.setText(lines.join('\n').slice(0, Math.floor(Math.min(this.letters, 9999))));
-    const isLast = this.page === introPages.length - 1;
-    this.hint.setText(isLast ? 'Koppints, és kezdődjön a kaland!' : 'Koppints a folytatáshoz').setVisible(this.isWritten);
+    const isLast = this.page === this.pages.length - 1;
+    this.hint.setText(isLast ? this.lastHint : 'Koppints a folytatáshoz').setVisible(this.isWritten);
   }
 
   leave() {
