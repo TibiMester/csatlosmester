@@ -5,9 +5,14 @@ const beaten = (group) => (state) => state.defeated.includes(group);
 
 const TOYS = ['toyArcher', 'toyDrummer', 'toyKnight'];
 const WALLS = ['wallNorth', 'wallEast', 'wallSouth'];
+const MEMORIES = ['memoryStorm', 'memoryOwls', 'memoryYes'];
+const TREES = ['treeStorm', 'treeOwls', 'treeYes'];
 const HUNT_GOAL = 3;
 // Merre érdemes menni a következő fényért? A többi föld története később jön.
-const LANDS = { orc: 'a Vérpusztán', dwarf: 'Mélykőben' };
+const LANDS = { orc: 'a Vérpusztán', dwarf: 'Mélykőben', forest: 'a Suttogó-erdőben' };
+
+// Felsorolás: a, b és c.
+const listOf = (words) => words.join(', ').replace(/, ([^,]*)$/, ' és $1');
 
 // A küldetések. stages: a szakaszok, bennük:
 //   task: a teendő, ezt mutatja a küldetésnapló.
@@ -22,7 +27,7 @@ export const quests = {
       lands: {
         task({ story }) {
           const waiting = Object.keys(LANDS).filter((race) => !story.lights.includes(race));
-          const hint = waiting.length > 0 ? ` Várnak rád ${waiting.map((race) => LANDS[race]).join(' és ')}.` : '';
+          const hint = waiting.length > 0 ? ` Várnak rád ${listOf(waiting.map((race) => LANDS[race]))}.` : '';
           return `Nyerd el a négy nép bizalmát! Fények: ${story.lights.length}/4.${hint}`;
         },
       },
@@ -67,6 +72,28 @@ export const quests = {
       closed: { task: () => 'A fal zárva maradt. Mondd el Borbálának!' },
     },
   },
+  lostNames: {
+    name: 'A fák elfelejtett nevei',
+    stages: {
+      memories: {
+        task: (state) => `Keresd meg a fák három elveszett emlékét a Suttogó-erdőben! Megvan: ${found(state, MEMORIES)}/3.`,
+        isDone: (state) => found(state, MEMORIES) === MEMORIES.length,
+        next: 'trees',
+      },
+      trees: {
+        task: (state) =>
+          `Add vissza a három fa nevét! Dacosba villám csapott, Huhogón baglyok laktak, Igenfa alatt leánykérés volt. Megvan: ${TREES.filter((tree) => hasFlag(state, tree)).length}/3.`,
+        isDone: (state) => TREES.every((tree) => hasFlag(state, tree)),
+        next: 'gnawers',
+      },
+      gnawers: {
+        task: () => 'A Lombrágók falják fel az emlékező leveleket. Győzd le őket az erdő délnyugati részén!',
+        isDone: beaten('leafEaters'),
+        next: 'oldest',
+      },
+      oldest: { task: () => 'Az erdő emlékezik. Beszélj az Ősfával az erdő közepén!' },
+    },
+  },
   toySoldiers: {
     name: 'Csimbók fakatonái',
     stages: {
@@ -87,6 +114,20 @@ export const quests = {
         next: 'home',
       },
       home: { task: () => 'Parázs hazaért. Beszélj vele!' },
+    },
+  },
+  hideAndSeek: {
+    name: 'Bújócska',
+    stages: {
+      lake: { task: () => 'Keresd meg Pitypangot! „Ott vagyok, ahol a nagyobbik tó megnézi magában az eget.”' },
+      gate: { task: () => 'Keresd meg Pitypangot! „Ott vagyok, ahol a vándorok kilépnek a semmiből, csak egy kicsit arrébb.”' },
+      start: { task: () => 'Keresd meg Pitypangot! „Ott vagyok, ahol senki sem keresne: ahol az egész elkezdődött.”' },
+    },
+  },
+  acornTrip: {
+    name: 'Makk Marci világot lát',
+    stages: {
+      travel: { task: () => 'Makk Marci előreszaladt: vár rád a Hajnalvárban, a Vérpusztán és Mélykőben is. Döntsd el, hol ülteted el!' },
     },
   },
   deadLetters: {
@@ -196,7 +237,8 @@ export function isWallStanding(state) {
 
 // A térkép egyik helye csak egy küldetés adott szakaszaiban látszik, ha van
 // quest és stage tulajdonsága. Több szakasz vesszővel választható el, a „none”
-// az, amikor még el sem kezdődött.
-export function isRevealed(state, { quest, stage }) {
+// az, amikor még el sem kezdődött. flag: csak akkor látszik, ha ez megtörtént.
+export function isRevealed(state, { quest, stage, flag }) {
+  if (flag && !hasFlag(state, flag)) return false;
   return !quest || stage.split(',').includes(stageOf(state, quest) ?? 'none');
 }

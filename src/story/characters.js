@@ -2,6 +2,7 @@ import { races } from '../battle/races.js';
 
 const ORC = races.orc.color;
 const DWARF = races.dwarf.color;
+const FOREST = races.forest.color;
 
 // A párbeszédek szereplői. A helyük a térképen van (npc objektum).
 export const characters = {
@@ -16,13 +17,21 @@ export const characters = {
   samu: { name: 'Samu', look: { body: 0xc9a04a, head: DWARF, scale: 0.9 } },
   parazs: { name: 'Parázs', look: { body: 0xe0702a, head: DWARF, scale: 0.7 } },
   belyeg: { name: 'Bélyeg, törp postás', look: { body: 0x2f6f8f, head: DWARF, scale: 0.85 } },
+  moha: { name: 'Moha, a fák gondozója', look: { body: 0x6b7a3a, head: FOREST } },
+  osfa: { name: 'Az Ősfa', look: { body: 0x6b4a30, head: 0x7fa650, scale: 1.7, tree: true } },
+  treeStorm: { name: 'Megperzselt fa', look: { body: 0x2f2622, head: 0x5f9a4a, scale: 1.2, tree: true } },
+  treeOwls: { name: 'Üres ágú fa', look: { body: 0x7a5a3c, head: 0x4f8f7a, scale: 1.2, tree: true } },
+  treeYes: { name: 'Virágzó fa', look: { body: 0x7a5a3c, head: 0xd98fb0, scale: 1.2, tree: true } },
+  pitypang: { name: 'Pitypang', look: { body: 0xf2d64b, head: FOREST, scale: 0.7 } },
+  marci: { name: 'Makk Marci', look: { body: 0xc08a4a, head: 0x6b4a2a, scale: 0.55 } },
+  marciTree: { name: 'Marci, a tölgyecske', look: { body: 0x8a6a45, head: 0x8fcf5a, scale: 0.7, tree: true } },
   morvan: { name: 'Morvan levele', look: { body: 0x3a2a55, head: 0xf2e3c9, scale: 1.2 } },
 
   // Boltosok (shops.js).
   pitykes: { name: 'Pitykés, vándorkereskedő', look: { body: 0x3f8f8a, head: 0xffd9b3 } },
   vasfog: { name: 'Vasfog, ork kovács', look: { body: 0x4a4038, head: ORC, scale: 1.3 } },
   ulloke: { name: 'Üllőke, törp páncélműves', look: { body: 0x7d8796, head: DWARF, scale: 0.85 } },
-  zsofi: { name: 'Zsófi néni, füvesasszony', look: { body: 0x4f8f4a, head: races.forest.color, scale: 0.9 } },
+  zsofi: { name: 'Zsófi néni, füvesasszony', look: { body: 0x4f8f4a, head: FOREST, scale: 0.9 } },
   nema: { name: 'Néma, ködárus', look: { body: 0x2c3160, head: races.night.color, scale: 1.1 } },
 
   csimbok: { name: 'Csimbók', look: { body: 0xc98f3a, head: ORC, scale: 0.7 } },

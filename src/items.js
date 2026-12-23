@@ -219,6 +219,40 @@ export const items = {
     },
   },
 
+  hedgehogLeaf: {
+    name: 'Sündisznós levél',
+    slot: 'charm',
+    icon: '🦔',
+    text: 'A csatát 60 pontos pajzzsal kezdi, és +10% életerő.',
+    apply(fighter) {
+      fighter.shield += 60;
+      fighter.maxLife *= 1.1;
+      fighter.life = fighter.maxLife;
+    },
+  },
+  oldBark: {
+    name: 'Az Ősfa kérge',
+    slot: 'gear',
+    icon: '🪵',
+    text: '+15% életerő, és minden kapott ütés 2 ponttal gyengébb.',
+    apply(fighter) {
+      fighter.maxLife *= 1.15;
+      fighter.life = fighter.maxLife;
+      fighter.armor += 2;
+    },
+  },
+  acornCap: {
+    name: 'Makk Marci kalapja',
+    slot: 'charm',
+    icon: '🌰',
+    text: 'Másodpercenként az életereje 1%-át gyógyítja, és +10% életerő.',
+    apply(fighter) {
+      fighter.regen += 0.01;
+      fighter.maxLife *= 1.1;
+      fighter.life = fighter.maxLife;
+    },
+  },
+
   // Ezek boltokban kaphatók.
   travelBoots: {
     name: 'Vándorbakancs',

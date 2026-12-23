@@ -338,7 +338,7 @@ export class MapScene extends Phaser.Scene {
       portal: this.map.portals.filter(({ hidden }) => !hidden),
       creature: this.creatureFigures,
       enemy: this.groupFigures,
-      npc: this.npcFigures,
+      npc: this.npcFigures.filter(({ hidden }) => !hidden),
       spot: this.spotFigures,
       hero: [this.heroPos],
     });

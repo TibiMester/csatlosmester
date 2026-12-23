@@ -8,6 +8,7 @@ const LETTERS_PER_SECOND = 55;
 const PANEL_HEIGHT = 178;
 const MAX_WIDTH = 640;
 const TEXT_LEFT = 78; // eddig tart a beszélő képe
+const TREE_SCALE = 1.4; // a beszélő fák mérete, így fér a lombjuk a szöveg mellé
 const CHOICE_KEYS = ['ONE', 'TWO', 'THREE'];
 
 // Párbeszéd a megállított térkép fölött. Koppintásra jön a következő mondat, a
@@ -67,7 +68,7 @@ export class DialogueScene extends Phaser.Scene {
     const { name, look } = characters[this.lines[index][0]];
     this.nameLabel.setText(name);
     this.figure?.destroy();
-    this.figure = createFigure(this, { ...look, scale: 2 * Math.sqrt(look.scale ?? 1) }).setDepth(1);
+    this.figure = createFigure(this, { ...look, scale: look.tree ? TREE_SCALE : 2 * Math.sqrt(look.scale ?? 1) }).setDepth(1);
     this.layout();
   }
 

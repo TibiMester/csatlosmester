@@ -11,7 +11,7 @@
  "tilewidth": 64,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 13,
+ "nextobjectid": 15,
  "properties": [
   {
    "name": "name",
@@ -458,6 +458,59 @@
      "rotation": 0,
      "visible": true,
      "properties": []
+    },
+    {
+     "id": 13,
+     "name": "marci",
+     "type": "npc",
+     "point": true,
+     "x": 304,
+     "y": 624,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "acornTrip"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "travel"
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "name": "marciTree",
+     "type": "npc",
+     "point": true,
+     "x": 304,
+     "y": 624,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "acornTrip"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "done"
+      },
+      {
+       "name": "flag",
+       "type": "string",
+       "value": "acornCastle"
+      }
+     ]
     }
    ]
   }

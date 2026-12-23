@@ -1,5 +1,5 @@
 import { creatures } from '../creatures.js';
-import { addPotion } from '../potions.js';
+import { addPotion, potions } from '../potions.js';
 import { addFlag, hasFlag, reward, setStage, stageOf, updateStory } from '../quests.js';
 
 // A párbeszédek. Szereplőnként egy lista: mindig az első érvényes (when)
@@ -76,6 +76,58 @@ function drumChoices({ chief, thanks }) {
   ];
 }
 
+// A névtelen fák. clue: miből lehet kitalálni a nevét. Tévedni szabad.
+const TREE_NAMES = { treeStorm: 'Dacos', treeOwls: 'Huhogó', treeYes: 'Igenfa' };
+
+function namelessTree(id, { clue, thanks, later }) {
+  return [
+    {
+      when: (state) => stageOf(state, 'lostNames') === 'trees' && !hasFlag(state, id),
+      hasNews: true,
+      lines: [[id, clue], [id, 'Te tudod, ki vagyok?']],
+      choices: Object.entries(TREE_NAMES).map(([owner, name]) =>
+        owner === id
+          ? {
+              text: `Te ${name} vagy!`,
+              lines: [[id, thanks]],
+              effect(state) {
+                addFlag(state, id);
+                return updateStory(state) ?? `${name} emlékszik a nevére!`;
+              },
+            }
+          : { text: `Te ${name} vagy!`, lines: [[id, `${name}... Szép név. De nem az enyém. Valaki más nagyon hiányolhatja.`]] },
+      ),
+    },
+    { when: (state) => hasFlag(state, id), lines: [[id, later]] },
+    { when: () => true, lines: [[id, 'Sss... Volt egy szavam. Egyetlen szó, ami én voltam. Elvitte a szél.']] },
+  ];
+}
+
+// Mi legyen a jó Morvan utolsó emlékével? Az Árnyvárban számítani fog.
+function decideMemory(state, { flag, item, xp = 3, gold = 0, text }) {
+  addFlag(state, flag);
+  setStage(state, 'lostNames', 'done');
+  state.story.lights.push('forest');
+  reward(state, { item, xp, gold });
+  return `Fellobbant az erdei nép fénye! Minden csatlósod +${xp} TP\nJutalom: ${text}`;
+}
+
+// Makk Marci három földön is vár, de csak egy helyre ültetheti el a játékos.
+const ACORN_PLACES = {
+  castle: { flag: 'acornCastle', says: 'Micsoda falak! Itt sosem fújna el a szél. Bár a kő kicsit kemény. Itt maradjak?', gold: 50 },
+  orc: { flag: 'acornOrc', says: 'Itt egy fa sincs! Én lennék a legelső! Félelmetes. És csodálatos. Itt maradjak?', potion: 'rageBrew' },
+  dwarf: { flag: 'acornDwarf', says: 'Sötét van, de a törpök énekelnek! Szerintem lámpafényben is lehet nőni. Itt maradjak?', potion: 'shieldBrew' },
+};
+
+function plantAcorn(state) {
+  const { flag, gold, potion } = ACORN_PLACES[state.map];
+  addFlag(state, flag);
+  setStage(state, 'acornTrip', 'done');
+  reward(state, { item: 'acornCap', xp: 1, gold });
+  if (potion) for (let i = 0; i < 2; i += 1) addPotion(state, potion);
+  return `Elültetted Makk Marcit! Minden csatlósod +1 TP\nJutalom: Makk Marci kalapja és ${potion ? `2 ${potions[potion].name}` : `${gold} arany`}`;
+}
+
 export const dialogues = {
   orso: [
     {
@@ -106,6 +158,16 @@ export const dialogues = {
               ['orso', 'Tudod, mi a különbség a fal és a kapu között? Az, hogy kopog-e valaki, és hogy kinyitják-e.'],
             ],
       effect: (state) => addFlag(state, 'orsoDwarf'),
+    },
+    {
+      when: (state) => state.story.lights.includes('forest') && !hasFlag(state, 'orsoForest') && Boolean(stageOf(state, 'fourLights')),
+      hasNews: true,
+      lines: [
+        ['hero', 'Az Ősfa mesélt Morvanról. Meg egy sündisznóról.'],
+        ['orso', 'Tüsi... Te jó ég, Tüsi! Mindig a sálamban aludt. Teljesen elfelejtettem.'],
+        ['orso', 'Húsz éve csak az Árnyurat látom, ha rá gondolok. Köszönöm, hogy visszahoztad azt a fiút, legalább nekem.'],
+      ],
+      effect: (state) => addFlag(state, 'orsoForest'),
     },
     {
       when: (state) => !stageOf(state, 'fourLights'),
@@ -480,6 +542,188 @@ export const dialogues = {
       },
     },
     { when: () => true, lines: [['belyeg', 'Ha írni akarsz valakinek, írj ma! A posta lassú, az élet meg gyors.']] },
+  ],
+
+  moha: [
+    {
+      when: (state) => !stageOf(state, 'lostNames'),
+      hasNews: true,
+      lines: [
+        ['moha', 'Csitt! Hallod? Régen itt minden fa mesélt. Most csak suttognak. Szavak nélkül.'],
+        ['moha', 'Az árnyak megrágták a lombjukat, és az emlékeik szétszóródtak. Már a saját nevüket sem tudják.'],
+        ['hero', 'Hogyan segíthetek?'],
+        ['moha', 'Keresd meg az emlékeket! Sárgán fénylenek a földön. Figyelj jól arra, amit suttognak: abból tudjuk meg, melyik fa kicsoda.'],
+      ],
+      effect(state) {
+        setStage(state, 'lostNames', 'memories');
+        return 'Új küldetés: A fák elfelejtett nevei';
+      },
+    },
+    { when: stage('lostNames', 'memories'), lines: [['moha', 'Az emlékek fényét a kis térképen is látod. Az erdő messzire fújta őket, de ki sosem.']] },
+    { when: stage('lostNames', 'trees'), lines: [['moha', 'Hallgasd meg a fákat, mielőtt nevet adsz nekik! A küldetésnaplóba felírtam, mit suttogtak az emlékek.']] },
+    { when: stage('lostNames', 'gnawers'), lines: [['moha', 'A nevük megvan, de a Lombrágók újra éhesek. Délnyugaton tanyáznak. Vigyázz, sokan vannak!']] },
+    { when: stage('lostNames', 'oldest'), lines: [['moha', 'Az Ősfa megszólalt! Húsz éve nem hallottam a hangját. Menj, téged hív!']] },
+    { when: () => true, lines: [['moha', 'Ma reggel Huhogó elmesélte ugyanazt a viccet háromszor. Bagolyul. Életem legszebb reggele volt.']] },
+  ],
+
+  treeStorm: namelessTree('treeStorm', {
+    clue: 'Éget valami a törzsemben. Egy régi, fényes fájdalom. Mégis minden tavasszal rügyet hozok, csak azért is.',
+    thanks: 'Dacos! Hát persze! Belém csapott, és én másnapra kivirágoztam. Na, ki az erősebb, te villám?!',
+    later: 'Fúj a szél? Fújjon! Dacos vagyok, én még az égnek is visszaszóltam.',
+  }),
+  treeOwls: namelessTree('treeOwls', {
+    clue: 'Üresek az ágaim. Éjszakánként várok valakikre, de nem jut eszembe, kikre. Csak azt tudom, hogy hangosak voltak.',
+    thanks: 'Huhogó! Hét fészek, hét család, és sosem hagytak aludni! ...Hallod? Az egyik épp most jött haza.',
+    later: 'Hu-hú! Bocsánat. Megszokás.',
+  }),
+  treeYes: namelessTree('treeYes', {
+    clue: 'Valaki egyszer sírt alattam, pedig nem volt szomorú. Miért sír valaki, ha nem szomorú?',
+    thanks: 'Igenfa! Térdelt, dadogott, elejtette a gyűrűt. És a lány igent mondott, mielőtt megtalálták volna.',
+    later: 'Ha kérdezni akarsz valakitől valami fontosat, hozd ide. Én már tudom, mi szokott lenni a válasz.',
+  }),
+
+  osfa: [
+    {
+      when: stage('lostNames', 'oldest'),
+      hasNews: true,
+      lines: [
+        ['osfa', 'Nevet adtál a testvéreimnek. Most már én is emlékszem. Valakire, akit mindenki elfelejtett.'],
+        ['osfa', 'Egy fiú jött ide a viharban. Elveszett a legelső csatlósa, egy sündisznó. Három napig kereste, sírva.'],
+        ['osfa', 'Amikor megtalálta, úgy nevetett, hogy felébredtek a madarak. Morvannak hívták.'],
+        ['hero', 'Az Árnyúr... sírt egy sündisznóért?'],
+        ['osfa', 'Ez az utolsó levelem, amelyen ez az emlék él. Már ő maga sem őrzi. Mi legyen vele, csatlósmester?'],
+      ],
+      choices: [
+        {
+          text: 'Add nekem! Egyszer megmutatom neki.',
+          lines: [
+            ['osfa', 'Akkor én elfelejtem. Nem baj. Az emlék arra való, hogy odavigyék, ahol szükség van rá.'],
+            ['osfa', '...Szép napunk van. Ismerjük egymást?'],
+          ],
+          effect: (state) => decideMemory(state, { flag: 'memoryTaken', item: 'hedgehogLeaf', text: 'Sündisznós levél' }),
+        },
+        {
+          text: 'Őrizd tovább! Nálad van a legjobb helyen.',
+          lines: [
+            ['osfa', 'Őrzöm, amíg gyökerem van. Egy darab kérgemet viszont vidd magaddal. Aki emlékszik, azt nehezebb eltörni.'],
+          ],
+          effect: (state) => decideMemory(state, { flag: 'memoryKept', item: 'oldBark', text: 'Az Ősfa kérge' }),
+        },
+        {
+          text: 'Meséld el az egész erdőnek!',
+          lines: [
+            ['osfa', 'Mindenkinek? ...Halljátok, fák! Volt egyszer egy fiú meg egy sündisznó...'],
+            ['osfa', 'Nézd a csatlósaidat! Ők is közelebb húzódtak, hogy jobban hallják.'],
+          ],
+          effect: (state) => decideMemory(state, { flag: 'memoryShared', xp: 5, gold: 40, text: '40 arany' }),
+        },
+      ],
+    },
+    {
+      when: (state) => hasFlag(state, 'memoryTaken'),
+      lines: [['osfa', 'Szép napunk van. Ismerjük egymást? Nem? Különös. Pedig olyan jó, hogy itt vagy.']],
+    },
+    { when: (state) => hasFlag(state, 'memoryKept'), lines: [['osfa', 'Itt van a levél, a legbelső ágamon. Az eső sem éri. Néha megnézem, és nevetek én is.']] },
+    { when: (state) => hasFlag(state, 'memoryShared'), lines: [['osfa', 'A mókusok már úgy mesélik, hogy a sündisznó medve volt. Így él tovább egy történet.']] },
+    { when: () => true, lines: [['osfa', 'Hmmm... Ki jár itt? És... ki az, akihez jött?']] },
+  ],
+
+  pitypang: [
+    {
+      when: (state) => !stageOf(state, 'hideAndSeek'),
+      hasNews: true,
+      lines: [
+        ['pitypang', 'Végre valaki, aki nem fa! A fák nagyon rosszul bújócskáznak. Mindig ugyanott vannak.'],
+        ['pitypang', 'Játszol velem? Én bújok, te keresel! Az első súgás: ott leszek, ahol a nagyobbik tó megnézi magában az eget.'],
+      ],
+      effect(state) {
+        setStage(state, 'hideAndSeek', 'lake');
+        return 'Új küldetés: Bújócska\nA súgásokat a küldetésnaplóban is megtalálod.';
+      },
+    },
+    {
+      when: stage('hideAndSeek', 'lake'),
+      lines: [
+        ['pitypang', 'Hű, de gyors vagy! Csalsz? Biztos a baglyok árultak el.'],
+        ['pitypang', 'Most jön a nehéz! Ott leszek, ahol a vándorok kilépnek a semmiből, csak egy kicsit arrébb. Hunyj!'],
+      ],
+      effect(state) {
+        setStage(state, 'hideAndSeek', 'gate');
+        return 'Pitypang újra elbújt!';
+      },
+    },
+    {
+      when: stage('hideAndSeek', 'gate'),
+      lines: [
+        ['pitypang', 'Jaj, megijesztettél! Azt hittem, egy vándor vagy. Mármint te az vagy, de én a másik félére gondoltam.'],
+        ['pitypang', 'Utolsó kör! Ott leszek, ahol senki sem keresne: ahol az egész elkezdődött.'],
+      ],
+      effect(state) {
+        setStage(state, 'hideAndSeek', 'start');
+        return 'Pitypang utoljára bújt el!';
+      },
+    },
+    {
+      when: stage('hideAndSeek', 'start'),
+      lines: [
+        ['pitypang', 'Megtaláltál! Tudod, mióta az árnyak itt vannak, senki sem keresett meg. Már azt hittem, túl jól bújok.'],
+        ['pitypang', 'Tessék, a kincseim! Ha megint szomorú az erdő, gyere, és hunyj egyet!'],
+      ],
+      effect(state) {
+        setStage(state, 'hideAndSeek', 'done');
+        reward(state, { xp: 2, gold: 45 });
+        addPotion(state, 'healingTea');
+        return 'Jutalom: 45 arany, egy Gyógytea, és minden csatlósod +2 TP';
+      },
+    },
+    { when: () => true, lines: [['pitypang', 'Huszonkilenc, harminc! Aki bújt, aki nem... Jé, te nem is bújtál el!']] },
+  ],
+
+  marci: [
+    {
+      when: (state) => !stageOf(state, 'acornTrip'),
+      hasNews: true,
+      lines: [
+        ['marci', 'Hahó! Itt lent! Makk Marci vagyok, és nagy bajban vagyok: nemsokára fa leszek.'],
+        ['marci', 'A fák pedig nem utaznak. Soha! Előtte látni akarom a világot. A várat, a pusztát, a bányát!'],
+        ['marci', 'Előreszaladok, te meg gyere utánam! Aztán mondd meg, hol eresszek gyökeret. Te sokat láttál, benned bízom.'],
+      ],
+      effect(state) {
+        setStage(state, 'acornTrip', 'travel');
+        return 'Új küldetés: Makk Marci világot lát';
+      },
+    },
+    {
+      when: () => true,
+      hasNews: true,
+      lines: (state) => [['marci', ACORN_PLACES[state.map].says]],
+      choices: [
+        {
+          text: 'Igen, itt a helyed. Elültetlek.',
+          lines: [
+            ['marci', 'Jó. Akkor... most megállok. Furcsa. Nem is félek. Fogd a kalapomat, a fáknak nem kell!'],
+          ],
+          effect: plantAcorn,
+        },
+        { text: 'Nézzünk szét máshol is!', lines: [['marci', 'Hurrá! Versenyezzünk! Ha elfogadsz egy tanácsot: guruló alakban gyorsabb.']] },
+      ],
+    },
+  ],
+
+  marciTree: [
+    {
+      when: () => true,
+      lines: (state) => [
+        [
+          'marciTree',
+          {
+            castle: 'Nézd, már két levelem van! Orsó minden reggel megöntöz. És mesél is. Nagyon hosszan.',
+            orc: 'Én vagyok a puszta legmagasabb fája! És a legalacsonyabb is. Bogra unokája árnyékot kért, dolgozom rajta.',
+            dwarf: 'A törpök lámpást tettek mellém, hogy ne fázzak. Azt hiszem, én vagyok az első fa, akinek kórusa van.',
+          }[state.map],
+        ],
+      ],
+    },
   ],
 
   csimbok: [

@@ -11,7 +11,7 @@
  "tilewidth": 64,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 8,
+ "nextobjectid": 21,
  "properties": [
   {
    "name": "name",
@@ -339,6 +339,293 @@
     },
     {
      "id": 6,
+     "name": "moha",
+     "type": "npc",
+     "point": true,
+     "x": 912,
+     "y": 624,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 7,
+     "name": "osfa",
+     "type": "npc",
+     "point": true,
+     "x": 592,
+     "y": 560,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 8,
+     "name": "treeStorm",
+     "type": "npc",
+     "point": true,
+     "x": 848,
+     "y": 240,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 9,
+     "name": "treeOwls",
+     "type": "npc",
+     "point": true,
+     "x": 336,
+     "y": 304,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 10,
+     "name": "treeYes",
+     "type": "npc",
+     "point": true,
+     "x": 1072,
+     "y": 1040,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 11,
+     "name": "memoryStorm",
+     "type": "spot",
+     "point": true,
+     "x": 1072,
+     "y": 304,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "lostNames"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "memories"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Egy emlék: „Villám csapott belé, de másnapra kivirágzott. Azóta hívjuk Dacosnak.”"
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "memoryOwls",
+     "type": "spot",
+     "point": true,
+     "x": 208,
+     "y": 656,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "lostNames"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "memories"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Egy emlék: „Hét bagolyfészek volt rajta! Ezért lett a neve Huhogó.”"
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "memoryYes",
+     "type": "spot",
+     "point": true,
+     "x": 720,
+     "y": 1072,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "lostNames"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "memories"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Egy emlék: „Alatta kérték meg a nagymamám kezét. Így lett belőle Igenfa.”"
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "name": "pitypang",
+     "type": "npc",
+     "point": true,
+     "x": 688,
+     "y": 816,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "hideAndSeek"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "none,done"
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "pitypang",
+     "type": "npc",
+     "point": true,
+     "x": 688,
+     "y": 816,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "hideAndSeek"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "start"
+      },
+      {
+       "name": "hidden",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "pitypang",
+     "type": "npc",
+     "point": true,
+     "x": 560,
+     "y": 432,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "hideAndSeek"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "lake"
+      },
+      {
+       "name": "hidden",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "pitypang",
+     "type": "npc",
+     "point": true,
+     "x": 1136,
+     "y": 784,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "hideAndSeek"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "gate"
+      },
+      {
+       "name": "hidden",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 18,
+     "name": "marci",
+     "type": "npc",
+     "point": true,
+     "x": 496,
+     "y": 720,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "acornTrip"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "none"
+      }
+     ]
+    },
+    {
+     "id": 19,
      "name": "zsofi",
      "type": "npc",
      "point": true,
@@ -351,7 +638,7 @@
      "properties": []
     },
     {
-     "id": 7,
+     "id": 20,
      "name": "goldForest",
      "type": "chest",
      "point": true,

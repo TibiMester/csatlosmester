@@ -12,11 +12,13 @@ import valley from './valley.json' with { type: 'json' };
 //   kind: portal, tunnel vagy gate, hidden: nem látszik a kis térképen.
 //   chest: láda, a neve a benne lévő tárgy az items.js-ből, vagy gold: ennyi
 //   arany van benne.
-//   npc: szereplő, a neve a story/characters.js-ből.
+//   npc: szereplő, a neve a story/characters.js-ből. hidden: nem látszik a kis
+//   térképen, mert elbújt.
 //   pickup: felvehető küldetéstárgy, title a felirata.
 //   spot: elérendő hely, text jelenik meg, amikor a hős odaér. withCompanion:
 //   a kísért szereplőnek is oda kell érnie.
 //   quest és stage: ha van, csak a küldetés ezen szakaszaiban látszik.
+//   flag: csak akkor látszik, ha ez a döntés vagy esemény megtörtént.
 //   wall: a befalazott járat téglafala, amíg áll.
 //   sealed: zárt kapu, a text felirattal.
 export const START_MAP = 'castle';

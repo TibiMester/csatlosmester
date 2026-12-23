@@ -34,7 +34,9 @@ export function createButton(scene, text, onPress, key = 'E') {
 }
 
 // Ideiglenes figura: árnyék, test és fej. A (0, 0) pont a talpa.
-export function createFigure(scene, { body, head, scale = 1 }) {
+// tree: beszélő fa, body a törzse, head a lombja.
+export function createFigure(scene, { body, head, scale = 1, tree = false }) {
+  if (tree) return createTreeFigure(scene, { body, head }).setScale(scale);
   return scene.add
     .container(0, 0, [
       scene.add.ellipse(0, 0, 26, 13, 0x000000, 0.35),
@@ -42,6 +44,18 @@ export function createFigure(scene, { body, head, scale = 1 }) {
       scene.add.circle(0, -34, 8, head),
     ])
     .setScale(scale);
+}
+
+function createTreeFigure(scene, { body, head }) {
+  return scene.add.container(0, 0, [
+    scene.add.ellipse(0, 0, 30, 14, 0x000000, 0.35),
+    scene.add.rectangle(0, -10, 13, 22, body),
+    scene.add.circle(-9, -28, 12, head),
+    scene.add.circle(9, -28, 12, head),
+    scene.add.circle(0, -37, 13, head),
+    scene.add.circle(-3, -13, 2, 0xffffff),
+    scene.add.circle(3, -13, 2, 0xffffff),
+  ]);
 }
 
 export const HERO_LOOK = { body: 0xd1495b, head: 0xffd9b3 };
