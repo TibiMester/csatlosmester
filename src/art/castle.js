@@ -1,19 +1,21 @@
 import { TILE_H, TILE_W } from '../iso.js';
 import { Pixels, mix, noise, shades } from './pixels.js';
 
-// A Hajnalvár pixel art csempéi és tárgyai (Phaser nélkül is kipróbálható).
+// A Hajnalvár és az Árnyvár pixel art csempéi (Phaser nélkül is kipróbálható).
 
 export const VARIANTS = 4; // ennyiféle változat készül egy csempéből
 
-const STONE = shades(0x8a8ba6);
-const WALL = shades(0x6d6f8c);
-const CARPET = shades(0xa8324c);
-const GOLD = shades(0xe8b14a);
-const JOINT = 0x55566f;
+// A két vár színei. top: a falak tetejének két árnyalata és a fugája.
+const THEMES = {
+  light: { stone: shades(0x8a8ba6), joint: 0x55566f, wall: shades(0x6d6f8c), top: [0x565873, 0x676a88, 0x474962], carpet: shades(0xa8324c), trim: shades(0xe8b14a) },
+  dark: { stone: shades(0x544d6e), joint: 0x2a2440, wall: shades(0x3c3258), top: [0x2a2342, 0x342b50, 0x1f1934], carpet: shades(0x5a2068), trim: shades(0xa99ad0) },
+};
+const CARPET = THEMES.light.carpet;
+const GOLD = THEMES.light.trim;
 
 // Végigmegy egy rombusz képpontjain. u és v: hol tart a mezőn belül (0..1), az
 // oszlopok és a sorok irányában.
-function eachDiamondPixel(offsetY, callback) {
+export function eachDiamondPixel(offsetY, callback) {
   for (let y = 0; y < TILE_H; y++) {
     for (let x = 0; x < TILE_W; x++) {
       const dx = (x + 0.5 - TILE_W / 2) / TILE_W;
@@ -27,18 +29,19 @@ function eachDiamondPixel(offsetY, callback) {
 
 // Kőlapok: mezőnként négy lap, néhol repedéssel vagy mohával.
 // shadow: { left, right }: van-e fal a mező felső két élénél.
-export function drawFloor(variant, shadow = {}) {
+export function drawFloor(variant, shadow = {}, theme = 'light') {
+  const { stone, joint } = THEMES[theme];
   const image = new Pixels(TILE_W, TILE_H);
   eachDiamondPixel(0, (x, y, u, v) => {
     const slab = noise(Math.floor(u * 2), Math.floor(v * 2), variant + 1);
     const edgeU = (u * 2) % 1;
     const edgeV = (v * 2) % 1;
-    let color = mix(STONE[2], slab > 0.5 ? STONE[3] : STONE[1], Math.abs(slab - 0.5) * 0.55);
-    if (edgeU < 0.07 || edgeV < 0.07) color = JOINT;
-    else if (edgeU < 0.16 || edgeV < 0.16) color = mix(color, STONE[3], 0.45);
-    else if (noise(x, y, variant) > 0.955) color = mix(color, STONE[0], 0.35);
-    if (variant === 2 && Math.abs(u - 0.75 - Math.sin(v * 14) * 0.04) < 0.018 && v < 0.5) color = mix(color, JOINT, 0.75);
-    if (variant === 3 && (edgeU < 0.2 || edgeV < 0.2) && noise(x >> 1, y >> 1, 9) > 0.55) color = mix(color, 0x5f8a55, 0.6);
+    let color = mix(stone[2], slab > 0.5 ? stone[3] : stone[1], Math.abs(slab - 0.5) * 0.55);
+    if (edgeU < 0.07 || edgeV < 0.07) color = joint;
+    else if (edgeU < 0.16 || edgeV < 0.16) color = mix(color, stone[3], 0.45);
+    else if (noise(x, y, variant) > 0.955) color = mix(color, stone[0], 0.35);
+    if (variant === 2 && Math.abs(u - 0.75 - Math.sin(v * 14) * 0.04) < 0.018 && v < 0.5) color = mix(color, joint, 0.75);
+    if (variant === 3 && (edgeU < 0.2 || edgeV < 0.2) && noise(x >> 1, y >> 1, 9) > 0.55) color = mix(color, theme === 'dark' ? 0x8a4fd0 : 0x5f8a55, theme === 'dark' ? 0.4 : 0.6);
     image.set(x, y, shade(color, u, v, shadow));
   });
   return image;
@@ -51,24 +54,26 @@ function shade(color, u, v, { left, right }) {
 }
 
 // Szőnyeg. edges: melyik oldalán ér véget: { left (u=0), right (v=0), bottomRight (u=1), bottomLeft (v=1) }.
-export function drawCarpet(edges, shadow = {}) {
+export function drawCarpet(edges, shadow = {}, theme = 'light') {
+  const { carpet, trim } = THEMES[theme];
   const image = new Pixels(TILE_W, TILE_H);
   eachDiamondPixel(0, (x, y, u, v) => {
     const ends = [edges.left && u, edges.bottomRight && 1 - u, edges.right && v, edges.bottomLeft && 1 - v].filter((d) => d !== false && d !== undefined);
     const edge = Math.min(1, ...ends);
-    let color = (x + y * 2) % 4 === 0 ? mix(CARPET[2], CARPET[1], 0.5) : CARPET[2];
+    let color = (x + y * 2) % 4 === 0 ? mix(carpet[2], carpet[1], 0.5) : carpet[2];
     const fromMiddle = Math.abs(u - 0.5) + Math.abs(v - 0.5);
-    if (fromMiddle < 0.2) color = fromMiddle < 0.09 ? GOLD[3] : CARPET[0];
-    if (edge < 0.05) color = CARPET[0];
-    else if (edge < 0.13) color = GOLD[2];
-    else if (edge < 0.18) color = CARPET[0];
+    if (fromMiddle < 0.2) color = fromMiddle < 0.09 ? trim[3] : carpet[0];
+    if (edge < 0.05) color = carpet[0];
+    else if (edge < 0.13) color = trim[2];
+    else if (edge < 0.18) color = carpet[0];
     image.set(x, y, shade(color, u, v, shadow));
   });
   return image;
 }
 
 // Téglafal tömbje: a két látható oldala és a teteje.
-export function drawWall(height, variant) {
+export function drawWall(height, variant, theme = 'light') {
+  const { wall, top: roof } = THEMES[theme];
   const half = TILE_H / 2;
   const middle = TILE_W / 2;
   const image = new Pixels(TILE_W, TILE_H + height);
@@ -80,10 +85,10 @@ export function drawWall(height, variant) {
       const row = Math.floor(j / 8);
       const along = x + (row % 2) * 8;
       const brick = noise(Math.floor(along / 16), row, variant + (isLeft ? 0 : 7));
-      let color = mix(WALL[isLeft ? 2 : 1], WALL[isLeft ? 3 : 2], brick * 0.4);
-      if (j % 8 === 0 || along % 16 === 0) color = mix(WALL[0], 0x15102a, isLeft ? 0.15 : 0.45);
-      else if (j % 8 === 1) color = mix(color, WALL[3], 0.4);
-      if (j < 5) color = j === 4 ? 0x2a2440 : WALL[isLeft ? 3 : 2]; // párkány
+      let color = mix(wall[isLeft ? 2 : 1], wall[isLeft ? 3 : 2], brick * 0.4);
+      if (j % 8 === 0 || along % 16 === 0) color = mix(wall[0], 0x15102a, isLeft ? 0.15 : 0.45);
+      else if (j % 8 === 1) color = mix(color, wall[3], 0.4);
+      if (j < 5) color = j === 4 ? 0x2a2440 : wall[isLeft ? 3 : 2]; // párkány
       if (j > height - 5) color = mix(color, 0x15102a, 0.35);
       if (!isLeft) color = mix(color, 0x1c1638, 0.2);
       image.set(x, y, color);
@@ -91,8 +96,8 @@ export function drawWall(height, variant) {
   }
   eachDiamondPixel(0, (x, y, u, v) => {
     const slab = noise(Math.floor(u * 2), Math.floor(v * 2), variant + 20);
-    let color = mix(0x565873, 0x676a88, slab);
-    if ((u * 2) % 1 < 0.06 || (v * 2) % 1 < 0.06) color = 0x474962;
+    let color = mix(roof[0], roof[1], slab);
+    if ((u * 2) % 1 < 0.06 || (v * 2) % 1 < 0.06) color = roof[2];
     image.set(x, y, color);
   });
   return image;

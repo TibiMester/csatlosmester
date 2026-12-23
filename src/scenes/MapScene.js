@@ -19,7 +19,7 @@ import { endingPages, hasEnding } from '../story/endings.js';
 import { introPages } from '../story/intro.js';
 import { Controls } from '../ui/Controls.js';
 import { Minimap } from '../ui/Minimap.js';
-import { createChest, createDoor, createGround, createPickup, createPortal, createScenery, createLantern, createMoonfire, createSpot, createWall } from '../ui/mapArt.js';
+import { createChest, createDoor, createGround, createPickup, createPortal, createScenery, createLantern, fadeTrees, createMoonfire, createSpot, createWall } from '../ui/mapArt.js';
 import { HERO_LOOK, animateFigure, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const HERO_SPEED = 170; // képernyőpont másodpercenként
@@ -136,6 +136,7 @@ export class MapScene extends Phaser.Scene {
     }
 
     animateFigure(this.hero, x, y);
+    fadeTrees(this.trees, this.heroPos);
 
     this.moveCompanion(seconds);
     this.burnFlame(seconds);
@@ -525,7 +526,7 @@ export class MapScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(this.map.background);
     this.ground = createGround(this, this.state.map, this.map.tiles);
     this.add.image(-this.ground.originX, 0, this.ground.key).setOrigin(0).setDepth(-1);
-    createScenery(this, this.map.tiles);
+    this.trees = createScenery(this, this.state.map, this.map.tiles);
     this.minimap = new Minimap(this, this.ground);
   }
 

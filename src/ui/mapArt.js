@@ -1,34 +1,50 @@
 import { TILE_H, TILE_W, gridToScreen } from '../iso.js';
 import { TILES } from '../maps/tiles.js';
 import { TORCH, VARIANTS, drawBanner, drawCarpet, drawFloor, drawGlow, drawPillar, drawTorch, drawWall } from '../art/castle.js';
+import { drawBridge, drawCliff, drawGlint, drawGround, glintColor, isGround, isLiquid } from '../art/land.js';
 import { noise } from '../art/pixels.js';
+import {
+  FIRE_FRAMES, PORTAL_FRAMES, drawBones, drawBrazier, drawCampfire, drawCrystal, drawFlowers, drawGate, drawMushroom, drawPortalArch, drawTent, drawTree, drawTunnel,
+} from '../art/props.js';
 import { addPixels } from '../art/textures.js';
 
-// A térkép rajza. A talaj egyetlen nagy kép, a kiemelkedő dolgok (falak, fák)
-// külön képek, hogy a hős mögéjük és eléjük is állhasson.
+// A térkép rajza az art/ mappa képeiből. A talaj egyetlen nagy kép, a
+// kiemelkedő dolgok (falak, fák) külön képek, hogy a hős mögéjük és eléjük is
+// állhasson. Minden kép csak akkor készül el, amikor először kell.
 
-const css = (color, light = 1) => {
-  const channel = (shift) => Math.min(255, Math.round(((color >> shift) & 255) * light));
-  return `rgb(${channel(16)}, ${channel(8)}, ${channel(0)})`;
+// Melyik csempén milyen talaj van. A tárgyak (fa, oszlop) alatt is van talaj.
+const GROUND_KINDS = {
+  1: 'grass', 2: 'water', 4: 'path', 5: 'floor', 7: 'floor', 8: 'sand', 10: 'sand', 11: 'cave', 13: 'lava', 14: 'cave', 15: 'forest', 16: 'forest', 17: 'forest',
+  18: 'bog', 19: 'darkWater', 20: 'bog', 21: 'bridge', 22: 'carpet', 23: 'sand', 24: 'sand', 25: 'hole', 27: 'darkFloor', 28: 'darkFloor', 29: 'darkCarpet',
 };
+const TREE = 16;
 
-function diamond(context, x, y, fill) {
-  context.fillStyle = fill;
-  polygon(context, [x, y, x + TILE_W / 2, y + TILE_H / 2, x, y + TILE_H, x - TILE_W / 2, y + TILE_H / 2]);
+// Egy kép neve. Ha még nincs kész, a draw() készíti el a kockáit.
+function picture(scene, key, draw) {
+  return scene.textures.exists(key) ? key : addPixels(scene, key, draw());
 }
 
-function polygon(context, points) {
-  context.beginPath();
-  for (let i = 0; i < points.length; i += 2) context.lineTo(points[i], points[i + 1]);
-  context.closePath();
-  context.fill();
+// Mozgó kép: a kockáiból ismétlődő mozgás is készül, ugyanezzel a névvel.
+function movingPicture(scene, key, count, frameRate, draw) {
+  const frames = Array.from({ length: count }, (_, frame) => frame);
+  picture(scene, key, () => frames.map(draw));
+  if (!scene.anims.exists(key)) scene.anims.create({ key, frames: frames.map((frame) => ({ key, frame })), frameRate, repeat: -1 });
+  return key;
 }
 
-function circle(context, x, y, radius, fill) {
-  context.fillStyle = fill;
-  context.beginPath();
-  context.arc(x, y, radius, 0, Math.PI * 2);
-  context.fill();
+function playMoving(scene, x, y, key, depth) {
+  const frames = scene.anims.get(key).frames.length;
+  return scene.add.sprite(x, y, key).setDepth(depth).play({ key, startFrame: Math.floor(Math.random() * frames) });
+}
+
+// Egy térkép csempéinek lekérdezése.
+function landOf(mapId, tiles) {
+  const at = (col, row) => tiles[row]?.[col];
+  return {
+    at,
+    kind: (col, row) => (mapId === 'valley' && at(col, row) === TREE ? 'grass' : GROUND_KINDS[at(col, row)]),
+    isWall: (col, row) => Boolean(TILES[at(col, row)]?.block),
+  };
 }
 
 // Megrajzolja a térkép talaját egy képre. Ha már kész van, a régit használja.
@@ -39,185 +55,156 @@ export function createGround(scene, mapId, tiles) {
   if (!scene.textures.exists(key)) {
     const texture = scene.textures.createCanvas(key, ((tiles.length + tiles[0].length) * TILE_W) / 2, ((tiles.length + tiles[0].length) * TILE_H) / 2);
     const context = texture.getContext();
+    const land = landOf(mapId, tiles);
     forEachTile(tiles, (tile, col, row) => {
       const { x, y } = gridToScreen(col, row);
-      const art = groundArt(scene, tiles, tile, col, row);
-      if (art) {
-        context.drawImage(scene.textures.get(art).getSourceImage(), x + originX - TILE_W / 2, y);
+      if (land.isWall(col, row)) {
+        // Csak a kis térkép miatt kell: a falat a createScenery rajzolja.
+        diamond(context, x + originX, y, TILES[tile].color);
         return;
       }
-      // Enyhe árnyalatkülönbség, hogy ne legyen egyhangú a talaj.
-      const light = 0.95 + ((col * 7 + row * 13 + ((col * row) % 5)) % 5) * 0.025;
-      diamond(context, x + originX, y, css(TILES[tile].color, light));
+      context.drawImage(scene.textures.get(groundArt(scene, land, col, row)).getSourceImage(), x + originX - TILE_W / 2, y);
     });
     texture.refresh();
   }
   return { key, originX };
 }
 
-// A pixel art talajok: a kőpadló (az oszlop alatt is) és a szőnyeg. A kép
-// neve, vagy null, ha a csempének még nincs saját képe.
-const FLOORS = [5, 7];
-const CARPET = 22;
-const WALL = 6;
-
-function groundArt(scene, tiles, tile, col, row) {
-  if (!FLOORS.includes(tile) && tile !== CARPET) return null;
-  const at = (c, r) => tiles[r]?.[c];
-  const shadow = { left: at(col - 1, row) === WALL, right: at(col, row - 1) === WALL };
-  const shadowKey = `${shadow.left ? 'l' : ''}${shadow.right ? 'r' : ''}`;
-  if (tile === CARPET) {
-    const ends = (c, r) => at(c, r) !== CARPET;
-    const edges = { left: ends(col - 1, row), right: ends(col, row - 1), bottomRight: ends(col + 1, row), bottomLeft: ends(col, row + 1) };
-    const key = `carpet-${Object.values(edges).map(Number).join('')}-${shadowKey}`;
-    return scene.textures.exists(key) ? key : addPixels(scene, key, [drawCarpet(edges, shadow)]);
-  }
-  const variant = variantAt(col, row);
-  const key = `floor-${variant}-${shadowKey}`;
-  return scene.textures.exists(key) ? key : addPixels(scene, key, [drawFloor(variant, shadow)]);
+function diamond(context, x, y, color) {
+  context.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
+  context.beginPath();
+  for (const [dx, dy] of [[0, 0], [TILE_W / 2, TILE_H / 2], [0, TILE_H], [-TILE_W / 2, TILE_H / 2]]) context.lineTo(x + dx, y + dy);
+  context.fill();
 }
 
-// A ritkább változatok (repedés, moha) csak néhol fordulnak elő.
+// Egy mező talajának képe. A szomszédoktól is függ: a víznek partja, az
+// ösvénynek elmosódó széle van, a falak tövében sötétebb a föld.
+function groundArt(scene, land, col, row) {
+  const kind = land.kind(col, row);
+  const around = { left: [col - 1, row], right: [col, row - 1], bottomRight: [col + 1, row], bottomLeft: [col, row + 1] };
+  const shadow = { left: land.isWall(...around.left), right: land.isWall(...around.right) };
+  const theme = kind.startsWith('dark') ? 'dark' : 'light';
+  const variant = isLiquid(kind) ? 0 : variantAt(col, row);
+  const name = (parts) => `${kind}-${variant}-${Object.values(parts).map((part) => part || 0).join('-')}-${shadow.left}-${shadow.right}`;
+  const mapSides = (test) => Object.fromEntries(Object.entries(around).map(([side, place]) => [side, test(...place)]));
+
+  if (kind === 'floor' || kind === 'darkFloor') return picture(scene, name({}), () => [drawFloor(variant, shadow, theme)]);
+  if (kind === 'carpet' || kind === 'darkCarpet') {
+    const edges = mapSides((c, r) => land.kind(c, r) !== kind);
+    return picture(scene, name(edges), () => [drawCarpet(edges, shadow, theme)]);
+  }
+  if (kind === 'bridge') {
+    const alongCol = land.kind(col - 1, row) === kind || land.kind(col + 1, row) === kind;
+    return picture(scene, `bridge-${alongCol}`, () => [drawBridge(alongCol)]);
+  }
+  const borders = mapSides((c, r) => {
+    const other = land.kind(c, r);
+    return isGround(other) && other !== kind && !(isLiquid(kind) && isLiquid(other)) ? other : null;
+  });
+  return picture(scene, name(borders), () => [drawGround(kind, variant, borders, shadow)]);
+}
+
+// A díszesebb változatok csak néhol fordulnak elő.
 function variantAt(col, row) {
   const value = noise(col, row, 3);
-  return value > 0.92 ? 3 : value > 0.82 ? 2 : value > 0.4 ? 1 : 0;
+  return value > 0.93 ? 3 : value > 0.85 ? 2 : value > 0.72 ? 1 : 0;
 }
 
-// Falak, sziklák, fák és más álló tárgyak.
-export function createScenery(scene, tiles) {
+// Falak, sziklák, fák és más álló tárgyak. Visszaadja a fákat a helyük
+// szerint („oszlop,sor”), hogy a hős elől félre lehessen halványítani őket.
+export function createScenery(scene, mapId, tiles) {
+  const land = landOf(mapId, tiles);
+  const trees = new Map();
   forEachTile(tiles, (tile, col, row) => {
-    const { block, prop } = TILES[tile];
-    if (!block && !prop) return;
     const { x, y } = gridToScreen(col + 0.5, row + 0.5); // a mező közepe
-    const key = sceneryArt(scene, tile, col, row) ?? `scenery-${tile}`;
-    if (!scene.textures.exists(key)) drawScenery(scene, key, TILES[tile]);
-    scene.add.image(x, y + TILE_H / 2, key).setOrigin(0.5, 1).setDepth(y);
-    if (tile === WALL) decorateWall(scene, tiles, col, row, x, y);
+    if (isLiquid(land.kind(col, row)) && noise(col, row, 8) > 0.93) createGlint(scene, land.kind(col, row), x, y);
+    const { block, prop } = TILES[tile];
+    if (prop === 'campfire' || prop === 'brazier') {
+      createFire(scene, prop, x, y);
+      return;
+    }
+    if (!block && !prop) return;
+    const isFlat = TILES[tile].walkable; // rá lehet lépni, ezért a hős alatt van
+    const image = scene.add.image(x, y + TILE_H / 2, sceneryArt(scene, mapId, tile, col, row)).setOrigin(0.5, 1).setDepth(isFlat ? y - TILE_H : y);
+    if (prop === 'tree') trees.set(`${col},${row}`, image);
+    if (prop === 'crystal') createGlow(scene, x, y - 14, 0x7fe0e8, y);
+    if (prop === 'mushroom') createGlow(scene, x, y - 16, 0x7fd8ff, y);
+    if (TORCH_SPACING[tile]) decorateWall(scene, tiles, tile, col, row, x, y);
   });
+  return trees;
 }
 
-function sceneryArt(scene, tile, col, row) {
-  if (tile === 7) return scene.textures.exists('pillar') ? 'pillar' : addPixels(scene, 'pillar', [drawPillar()]);
-  if (tile !== WALL) return null;
+// A hős előtt álló fák áttetszőek, hogy látszódjon mögöttük.
+const COVERING = [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1], [2, 2]];
+export function fadeTrees(trees, { col, row }) {
+  const covering = new Set(COVERING.map(([dc, dr]) => trees.get(`${Math.floor(col) + dc},${Math.floor(row) + dr}`)).filter(Boolean));
+  for (const tree of trees.faded ?? []) if (!covering.has(tree)) tree.setAlpha(1);
+  for (const tree of covering) tree.setAlpha(0.45);
+  trees.faded = covering;
+}
+
+// Egy álló tárgy vagy fal képe.
+function sceneryArt(scene, mapId, tile, col, row) {
   const variant = Math.floor(noise(col, row, 5) * VARIANTS);
-  const key = `wall-${variant}`;
-  return scene.textures.exists(key) ? key : addPixels(scene, key, [drawWall(TILES[WALL].block, variant)]);
+  const { block, prop } = TILES[tile];
+  const cliff = { 3: 'rock', 9: 'red', 12: 'cave' }[tile];
+  if (cliff) return picture(scene, `cliff-${cliff}-${variant}`, () => [drawCliff(cliff, block, variant)]);
+  if (block) return picture(scene, `wall-${tile}-${variant}`, () => [drawWall(block, variant, tile === 26 ? 'dark' : 'light')]);
+  if (prop === 'tree') {
+    const mood = mapId === 'valley' ? 'valley' : 'forest';
+    return picture(scene, `tree-${mood}-${variant % 3}`, () => [drawTree(mood, variant % 3)]);
+  }
+  if (prop === 'flower') return picture(scene, `flower-${variant % 3}`, () => [drawFlowers(variant % 3)]);
+  if (prop === 'bones') return picture(scene, `bones-${variant}`, () => [drawBones(variant)]);
+  return picture(scene, prop, () => [PROPS[prop]()]);
 }
 
-const TORCH_SPACING = 6; // ennyi mezőnként van fáklya, közöttük félúton zászló
+const PROPS = { pillar: drawPillar, crystal: drawCrystal, mushroom: drawMushroom, tent: drawTent };
 
-// Fáklyák és zászlók a falak látható oldalán, ahol előttük padló van.
-function decorateWall(scene, tiles, col, row, x, y) {
+const TORCH_SPACING = { 6: 6, 12: 9 }; // falfajtánként ennyi mezőnként van fáklya
+
+// Fáklyák a falak látható oldalán, ahol előttük padló van. A várban közöttük
+// félúton zászlók lógnak.
+function decorateWall(scene, tiles, tile, col, row, x, y) {
   const isFloor = (c, r) => TILES[tiles[r]?.[c]]?.walkable;
   for (const isLeft of [true, false]) {
     if (!isFloor(isLeft ? col : col + 1, isLeft ? row + 1 : row)) continue;
-    const place = (isLeft ? col : row) % TORCH_SPACING;
+    const place = (isLeft ? col : row) % TORCH_SPACING[tile];
     const faceX = x + (isLeft ? -TILE_W / 4 : TILE_W / 4);
     if (place === 2) createTorch(scene, faceX, y - 4, y + 1);
-    if (place === 5) {
-      const key = `banner-${isLeft ? 'left' : 'right'}`;
-      if (!scene.textures.exists(key)) addPixels(scene, key, [drawBanner(isLeft)]);
+    if (place === 5 && tile === 6) {
+      const key = picture(scene, `banner-${isLeft ? 'left' : 'right'}`, () => [drawBanner(isLeft)]);
       scene.add.image(faceX, y - 24, key).setOrigin(0.5, 0).setDepth(y + 1);
     }
   }
 }
 
 function createTorch(scene, x, y, depth) {
-  if (!scene.textures.exists('torch')) {
-    addPixels(scene, 'torch-glow', [drawGlow(48, 0xffa040)]);
-    addPixels(scene, 'torch', Array.from({ length: TORCH.frames }, (_, i) => drawTorch(i)));
-    scene.anims.create({ key: 'torch', frames: Array.from({ length: TORCH.frames }, (_, frame) => ({ key: 'torch', frame })), frameRate: 7, repeat: -1 });
-  }
-  const glow = scene.add.image(x, y - 16, 'torch-glow').setDepth(depth);
-  scene.tweens.add({ targets: glow, scale: 1.12, alpha: 0.75, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  scene.add.sprite(x, y, 'torch').setOrigin(0.5, 1).setDepth(depth).play({ key: 'torch', startFrame: Math.floor(Math.random() * TORCH.frames) });
+  createGlow(scene, x, y - 16, 0xffa040, depth);
+  playMoving(scene, x, y, movingPicture(scene, 'torch', TORCH.frames, 7, drawTorch), depth).setOrigin(0.5, 1);
+}
+
+// Tábortűz vagy lila lángú parázstartó.
+function createFire(scene, prop, x, y) {
+  const isCampfire = prop === 'campfire';
+  createGlow(scene, x, y - (isCampfire ? 10 : 34), isCampfire ? 0xffa040 : 0xb14dff, y);
+  playMoving(scene, x, y + TILE_H / 2, movingPicture(scene, prop, FIRE_FRAMES, 7, isCampfire ? drawCampfire : drawBrazier), y).setOrigin(0.5, 1);
+}
+
+function createGlow(scene, x, y, color, depth) {
+  const glow = scene.add.image(x, y, picture(scene, `glow-${color}`, () => [drawGlow(48, color)])).setDepth(depth);
+  scene.tweens.add({ targets: glow, scale: 1.12, alpha: 0.75, duration: 420 + noise(x, y) * 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  return glow;
+}
+
+function createGlint(scene, kind, x, y) {
+  const key = movingPicture(scene, `glint-${kind}`, 4, 2.5, (frame) => drawGlint(frame, glintColor(kind)));
+  playMoving(scene, x, y, key, -0.5);
 }
 
 function forEachTile(tiles, callback) {
   tiles.forEach((line, row) => line.forEach((tile, col) => tile && callback(tile, col, row)));
 }
-
-// A kép alja a mező alsó csúcsa.
-function drawScenery(scene, key, { block, prop, color }) {
-  const height = block ?? 56;
-  const texture = scene.textures.createCanvas(key, TILE_W, TILE_H + height);
-  const context = texture.getContext();
-  const bottom = TILE_H + height;
-  if (block) drawBlock(context, block, color);
-  else PROPS[prop](context, TILE_W / 2, bottom - TILE_H / 2);
-  texture.refresh();
-}
-
-function drawBlock(context, height, color) {
-  const middle = TILE_W / 2;
-  const half = TILE_H / 2;
-  context.fillStyle = css(color, 0.7);
-  polygon(context, [0, half, middle, TILE_H, middle, TILE_H + height, 0, half + height]);
-  context.fillStyle = css(color, 0.5);
-  polygon(context, [TILE_W, half, middle, TILE_H, middle, TILE_H + height, TILE_W, half + height]);
-  diamond(context, middle, 0, css(color));
-}
-
-// (x, y): a mező közepe a képen.
-const PROPS = {
-  bones(context, x, y) {
-    context.fillStyle = '#f1e6cf';
-    context.fillRect(x - 12, y, 16, 3);
-    context.fillRect(x - 6, y - 5, 3, 13);
-    circle(context, x + 9, y, 5, '#f1e6cf');
-  },
-  crystal(context, x, y) {
-    context.fillStyle = '#7fe0e8';
-    polygon(context, [x - 14, y + 3, x - 9, y - 20, x - 3, y + 5]);
-    polygon(context, [x + 4, y + 6, x + 12, y - 14, x + 16, y + 3]);
-    context.fillStyle = '#c4f6f8';
-    polygon(context, [x - 6, y + 6, x + 1, y - 34, x + 8, y + 6]);
-  },
-  tree(context, x, y) {
-    context.fillStyle = '#5b3d28';
-    context.fillRect(x - 4, y - 14, 8, 18);
-    circle(context, x, y - 26, 19, '#2c5a34');
-    circle(context, x - 5, y - 33, 13, '#3b7443');
-  },
-  flower(context, x, y) {
-    [[-10, 2, '#ffd9ec'], [4, -4, '#ffe066'], [9, 5, '#c4b1ff']].forEach(([dx, dy, color]) => circle(context, x + dx, y + dy, 3, color));
-  },
-  tent(context, x, y) {
-    context.fillStyle = '#8c3b2a';
-    polygon(context, [x - 28, y + 5, x, y - 46, x + 2, y + 13]);
-    context.fillStyle = '#6b2a1e';
-    polygon(context, [x + 28, y + 3, x, y - 46, x + 2, y + 13]);
-    context.fillStyle = '#2b120d';
-    polygon(context, [x - 14, y + 9, x - 5, y - 16, x - 3, y + 11]);
-  },
-  brazier(context, x, y) {
-    context.fillStyle = '#15101f';
-    context.fillRect(x - 4, y - 18, 8, 20);
-    context.fillRect(x - 11, y - 22, 22, 6);
-    context.fillStyle = '#b14dff';
-    polygon(context, [x - 9, y - 22, x, y - 50, x + 9, y - 22]);
-    context.fillStyle = '#ead1ff';
-    polygon(context, [x - 4, y - 22, x, y - 36, x + 4, y - 22]);
-  },
-  campfire(context, x, y) {
-    context.fillStyle = '#5b3d28';
-    context.fillRect(x - 13, y, 26, 5);
-    context.fillStyle = '#f06a24';
-    polygon(context, [x - 10, y + 1, x, y - 26, x + 10, y + 1]);
-    context.fillStyle = '#ffd166';
-    polygon(context, [x - 5, y + 1, x, y - 14, x + 5, y + 1]);
-  },
-  mushroom(context, x, y) {
-    context.fillStyle = '#cfd6ee';
-    context.fillRect(x - 3, y - 18, 7, 21);
-    context.fillStyle = '#7fd8ff';
-    context.beginPath();
-    context.ellipse(x, y - 18, 16, 11, 0, Math.PI, 0);
-    context.fill();
-    circle(context, x - 6, y - 22, 2.5, '#e9fbff');
-    circle(context, x + 5, y - 24, 2, '#e9fbff');
-  },
-};
 
 // Láda arany verettel. A (0, 0) pont az alja.
 export function createChest(scene) {
@@ -293,23 +280,13 @@ export function createDoor(scene, race) {
 // kirajzolt részeket.
 export function createPortal(scene, { kind, type, to, col, row }, homeRace) {
   const { x, y } = gridToScreen(col, row);
-  if (kind === 'tunnel') {
-    return [
-      scene.add.ellipse(x, y, 46, 24, 0x2b2320).setDepth(y - 20),
-      scene.add.ellipse(x, y + 2, 34, 16, 0x050405).setDepth(y - 20),
-    ];
-  }
+  const stand = (key, depth) => scene.add.image(x, y + TILE_H / 2, key).setOrigin(0.5, 1).setDepth(depth);
+  if (kind === 'tunnel') return [stand(picture(scene, 'tunnel', () => [drawTunnel()]), y - 20)];
   if (kind === 'gate' || type === 'sealed') {
-    const isSealed = type === 'sealed';
-    const isDark = isSealed || to === 'shadow';
-    const gate = scene.add.rectangle(x, y - 30, 40, 60, isDark ? 0x120a1c : 0x6b4a35).setStrokeStyle(4, isDark ? 0x4a2050 : 0x3d2a1e).setDepth(y - 1);
-    if (isSealed) return [gate, scene.add.circle(x, y - 34, 6, 0xff2d4a).setDepth(y - 1)];
-    if (isDark) return [gate, scene.add.rectangle(x, y - 28, 24, 46, PORTAL_COLORS.shadow, 0.55).setDepth(y - 1)];
-    return [gate];
+    const style = type === 'sealed' ? 'sealed' : to === 'shadow' ? 'dark' : 'wood';
+    return [stand(picture(scene, `gate-${style}`, () => [drawGate(style)]), y - 1)];
   }
   const color = PORTAL_COLORS[to] ?? PORTAL_COLORS[homeRace];
-  const glow = scene.add.ellipse(x, y, 52, 26, color, 0.35).setDepth(y - 20);
-  const ring = scene.add.ellipse(x, y - 30, 38, 58, color, 0.45).setStrokeStyle(4, color).setDepth(y - 1);
-  scene.tweens.add({ targets: ring, scaleX: 0.86, alpha: 0.7, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-  return [glow, ring];
+  const key = movingPicture(scene, `portal-${color}`, PORTAL_FRAMES, 7, (frame) => drawPortalArch(frame, color));
+  return [createGlow(scene, x, y - 30, color, y - 1), playMoving(scene, x, y + TILE_H / 2, key, y - 1).setOrigin(0.5, 1)];
 }
