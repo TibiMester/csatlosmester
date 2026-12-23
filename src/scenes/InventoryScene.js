@@ -3,6 +3,7 @@ import { createFighter } from '../battle/battle.js';
 import { getCreature } from '../gameState.js';
 import { equip, ownerOf, unequip } from '../inventory.js';
 import { SLOTS, items } from '../items.js';
+import { potions } from '../potions.js';
 import { createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const WIDTH = 360; // a csapat és a tárgyak része is ilyen széles
@@ -99,7 +100,7 @@ export class InventoryScene extends Phaser.Scene {
     const { state, creatureId, itemId } = this;
     const view = this.add.container(0, 0);
     if (creatureId) view.add(this.drawCreature(creatureId));
-    view.add(this.text(WIDTH / 2, BAG.y - 14, `Tárgyak: ${state.items.length}`, 14, '#ffd166'));
+    view.add(this.text(WIDTH / 2, BAG.y - 14, `Tárgyak: ${state.items.length}${this.listPotions()}`, 14, '#ffd166'));
     state.items.forEach((id, i) => {
       const x = (i % BAG.cols) * BAG.cell;
       const y = BAG.y + Math.floor(i / BAG.cols) * BAG.cell;
@@ -117,6 +118,12 @@ export class InventoryScene extends Phaser.Scene {
     return view;
   }
 
+  // Például „   Italok: 🧪 2”. Az italokat a csata előtt lehet meginni.
+  listPotions() {
+    const owned = Object.entries(this.state.potions).map(([id, count]) => `${potions[id].icon} ${count}`);
+    return owned.length > 0 ? `   Italok: ${owned.join('  ')}` : '';
+  }
+
   drawCreature(id) {
     const { name, kind, level, stats } = getCreature(this.state, id);
     const { maxLife, damage, attackTime } = createFighter(id, 'player', stats, { col: 0, row: 0 }); // a tárgyak hatásával
@@ -132,7 +139,7 @@ export class InventoryScene extends Phaser.Scene {
   }
 
   describeItem() {
-    if (!this.itemId) return 'Még nincs tárgyad.\nKeress ládákat a térképeken!';
+    if (!this.itemId) return 'Még nincs tárgyad.\nKeress ládákat vagy egy boltot!';
     const { name, slot, text } = items[this.itemId];
     const owner = ownerOf(this.state, this.itemId);
     return `${name} (${SLOTS[slot].toLowerCase()})\n${text}\n${owner ? `Viseli: ${this.nameOf(owner)}` : 'A hátizsákban van.'}`;

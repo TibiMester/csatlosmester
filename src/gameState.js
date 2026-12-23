@@ -5,6 +5,7 @@ import { takeItem } from './inventory.js';
 import { levelOf } from './levels.js';
 import { START_MAP, maps } from './maps/index.js';
 import { isWalkable } from './movement.js';
+import { removePotion } from './potions.js';
 import { createStory, hasFlag, isRevealed, updateStory } from './quests.js';
 import { MAX_THREAT, createRoaming, roamingGroup } from './roaming.js';
 
@@ -12,6 +13,7 @@ const ROAMING_ID = 'roaming';
 const HOME_MAP = 'valley'; // itt bármelyik nép csatlósai előfordulnak
 const HOME_MINIMUM = 2; // ennyien várnak itt akkor is, ha sokan elmenekültek
 const ROAMING_DELAY = 120; // győzelem után ennyi másodperccel jön kóborló csapat
+const CLOVER_GOLD = 10; // ennyi aranyat hoz a Szerencselóhere
 const SPACING = 3; // ennyi mezőre legyenek egymástól
 
 // A játék állása. A save.js menti el: ha itt változik valami, ott növelni kell a
@@ -27,7 +29,11 @@ export function createGameState() {
     races: {}, // melyik csatlósnak mi a faja ebben a játékban
     xp: {}, // a csatlósok tapasztalati pontjai
     wild: [], // a térképeken várakozó csatlósok: { id, map, col, row }
+    gold: 0,
     items: [], // a megszerzett tárgyak (inventory.js)
+    sold: [], // az eladott tárgyak: a boltokban visszavehetők
+    potions: {}, // melyik italból hány van (potions.js)
+    opened: [], // a kinyitott ládák
     equipment: {}, // melyik csatlós mit visel
     story: createStory(), // a küldetések állása (quests.js)
     formation: [], // a legutóbbi felállás: { id, col, row }
@@ -127,20 +133,22 @@ function removeWild(state, id) {
 
 // Csata vége: az elesettek végleg elvesznek, a legyőzött csapat eltűnik, a
 // túlélők fejlődnek. Az elesettek tárgyai visszakerülnek a hátizsákba.
-// Visszaadja, mennyi TP járt fejenként, ki lépett szintet, mi a zsákmány, és
+// potion: a megivott ital, ha volt.
+// Visszaadja, mennyi TP járt fejenként, mennyi arany, ki lépett szintet, mi a zsákmány, és
 // mi az új teendő, ha egy küldetés továbblépett.
-export function finishBattle(state, { groupId, won, fallen, formation }) {
+export function finishBattle(state, { groupId, won, fallen, formation, potion }) {
+  if (potion) removePotion(state, potion);
   state.team = state.team.filter((id) => !fallen.includes(id));
   state.formation = formation.filter(({ id }) => !fallen.includes(id));
   state.dead.push(...fallen);
   for (const id of fallen) delete state.equipment[id];
-  const { xp, loot } = getGroup(state, groupId);
+  const { xp, gold, loot } = getGroup(state, groupId);
   const isRoaming = groupId === ROAMING_ID;
   // Vereség után könnyebb kóborló jön, hogy legyen esély újra megerősödni.
   state.threat = Math.max(1, Math.min(MAX_THREAT, state.threat + (won ? 1 : -2)));
   if (isRoaming) state.roaming = null;
   if (!state.roaming) state.roamingAt = state.playTime + ROAMING_DELAY;
-  if (!won) return { xp: 0, levelUps: [], loot: null, task: null };
+  if (!won) return { xp: 0, gold: 0, levelUps: [], loot: null, task: null };
 
   if (!isRoaming) state.defeated.push(groupId);
   const levelUps = [];
@@ -149,8 +157,11 @@ export function finishBattle(state, { groupId, won, fallen, formation }) {
     state.xp[id] = before + xp;
     if (levelOf(before + xp) > levelOf(before)) levelUps.push({ id, level: levelOf(before + xp) });
   }
+  const isLucky = state.formation.some(({ id }) => state.equipment[id]?.charm === 'luckyClover');
+  const earned = gold + (isLucky ? CLOVER_GOLD : 0);
+  state.gold += earned;
   const isNew = Boolean(loot) && takeItem(state, loot);
-  return { xp, levelUps, loot: isNew ? loot : null, task: updateStory(state) };
+  return { xp, gold: earned, levelUps, loot: isNew ? loot : null, task: updateStory(state) };
 }
 
 // Teljesült-e a visszatérés feltétele? Új feltétel (például egy küldetés
@@ -215,9 +226,16 @@ export function travel(state, { to, target }) {
   return { col, row };
 }
 
-// Az egyik térképen még kinyitatlan ládák. A nevük a bennük lévő tárgy.
+// Az egyik térképen még kinyitatlan ládák.
 export function chestsOn(state, mapId) {
-  return maps[mapId].chests.filter(({ name }) => !state.items.includes(name));
+  return maps[mapId].chests.filter(({ name }) => !state.opened.includes(name));
+}
+
+// A ládában arany (gold) vagy a nevével azonos tárgy van.
+export function openChest(state, { name, gold }) {
+  state.opened.push(name);
+  if (gold) state.gold += gold;
+  else takeItem(state, name);
 }
 
 // Az egyik térképen most felvehető küldetéstárgyak.

@@ -86,7 +86,7 @@ export const abilities = {
 
 // Hány ütés tölti fel a harcos képességét?
 export function chargeNeeded({ ability, chargeBonus }) {
-  return abilities[ability].charge - chargeBonus;
+  return Math.max(1, abilities[ability].charge - chargeBonus);
 }
 
 // Az enemy a from és a target közötti egyenesen áll-e (legfeljebb fél mezőre tőle)?

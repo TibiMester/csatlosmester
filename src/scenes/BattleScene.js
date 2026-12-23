@@ -8,6 +8,7 @@ import { MAX_FIGHTERS, startFormation } from '../battle/formation.js';
 import { countRaces, races } from '../battle/races.js';
 import { enemies, enemyStats } from '../enemies.js';
 import { items } from '../items.js';
+import { potions } from '../potions.js';
 import { arrow, floatText, ring } from '../recruit/effects.js';
 import { createButton, createFigure, createLabel } from '../ui/widgets.js';
 
@@ -28,7 +29,8 @@ export class BattleScene extends Phaser.Scene {
 
   // group: az ellenséges csapat (enemies.js vagy roaming.js).
   // members: a csapat leírásai (creatures.js). formation: a legutóbbi felállás.
-  init({ group, members, formation, onResult }) {
+  // potions: az italok, amikből a játékosnak van: { név: darab }.
+  init({ group, members, formation, potions: owned, onResult }) {
     this.group = group;
     this.members = new Map(members.map((member) => [member.id, member]));
     this.formation = startFormation(members, formation);
@@ -36,6 +38,8 @@ export class BattleScene extends Phaser.Scene {
     this.onResult = onResult;
     this.phase = 'placing'; // placing -> fighting -> over
     this.dragged = null;
+    this.ownedPotions = owned;
+    this.potion = null; // a csata előtt választott ital
   }
 
   create() {
@@ -58,6 +62,10 @@ export class BattleScene extends Phaser.Scene {
       createButton(this, 'Vissza', () => this.leave({ retreated: true }), 'Q'),
       createButton(this, 'Kezdés', () => this.startFight()),
     ];
+    if (Object.keys(this.ownedPotions).length > 0) {
+      this.potionButton = createButton(this, 'Ital', () => this.nextPotion(), 'I');
+      this.buttons.splice(1, 0, this.potionButton);
+    }
 
     this.input.on('pointerdown', this.pickUp, this);
     this.input.on('pointermove', this.drag, this);
@@ -232,6 +240,20 @@ export class BattleScene extends Phaser.Scene {
     return { col: 0, row: 0, slot: benchRow * BENCH.cols + benchCol };
   }
 
+  // Minden koppintás a következő italt választja, a végén egyiket sem.
+  nextPotion() {
+    const choices = [null, ...Object.keys(this.ownedPotions)];
+    this.potion = choices[(choices.indexOf(this.potion) + 1) % choices.length];
+    if (!this.potion) {
+      this.potionButton.setText('Ital');
+      this.banner.setText('Most nem isztok semmit.');
+      return;
+    }
+    const { name, icon, text } = potions[this.potion];
+    this.potionButton.setText(`Ital ${icon}`);
+    this.banner.setText(`${name} (${this.ownedPotions[this.potion]} db): ${text}\nA csata elején isszátok meg. Koppints újra a következőhöz!`);
+  }
+
   // --- Harc ---
 
   startFight() {
@@ -241,7 +263,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.dragged = null;
     this.formation = this.placed.map(({ id, col, row }) => ({ id, col, row }));
-    this.battle = createBattle([...this.placed, ...this.enemies]);
+    this.battle = createBattle([...this.placed, ...this.enemies], this.potion);
     this.benchGraphics.setVisible(false);
     for (const fighter of this.players) this.views.get(fighter).figure.setVisible(fighter.slot === null);
     this.phase = 'fighting';
@@ -347,16 +369,16 @@ export class BattleScene extends Phaser.Scene {
   finish(won) {
     this.phase = 'over';
     const fallen = this.placed.filter((fighter) => !isAlive(fighter)).map(({ id }) => id);
-    const { xp, levelUps, loot } = this.onResult({ won, fallen, formation: this.formation });
+    const { xp, gold, levelUps, loot } = this.onResult({ won, fallen, formation: this.formation, potion: this.potion });
     const names = fallen.map((id) => this.members.get(id).name).join(', ');
     if (!won) this.banner.setText('Vereség. Mindenki elesett, aki harcolt.');
     else {
       const raised = levelUps.map(({ id, level }) => `${this.members.get(id).name} (${level}.)`).join(', ');
       const lines = [
-        `Győzelem! Minden túlélő +${xp} TP`,
+        `Győzelem! Minden túlélő +${xp} TP, zsákmány: ${gold} arany`,
         names ? `Elesett: ${names}.` : 'Mindenki túlélte!',
         raised && `Szintet lépett: ${raised}`,
-        loot && `Zsákmány: ${items[loot].icon} ${items[loot].name}`,
+        loot && `Új tárgy: ${items[loot].icon} ${items[loot].name}`,
       ];
       this.banner.setFontSize(15).setText(lines.filter(Boolean).join('\n')); // sok sor is elférjen
       for (const levelUp of levelUps) this.showLevelUp(levelUp);
@@ -453,7 +475,7 @@ export class BattleScene extends Phaser.Scene {
     this.buttons.forEach((button, i) => {
       const last = this.buttons.length - 1;
       if (sideways) button.setPosition(width - 110, height - 50 - (last - i) * 70);
-      else button.setPosition(width / 2 + (i - last / 2) * 180, height - 50);
+      else button.setPosition(width / 2 + (i - last / 2) * (last === 2 ? 126 : 180), height - 50);
     });
   }
 }

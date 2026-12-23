@@ -11,7 +11,7 @@
  "tilewidth": 64,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 10,
+ "nextobjectid": 11,
  "properties": [
   {
    "name": "name",
@@ -349,6 +349,25 @@
      "rotation": 0,
      "visible": true,
      "properties": []
+    },
+    {
+     "id": 10,
+     "name": "goldValley",
+     "type": "chest",
+     "point": true,
+     "x": 880,
+     "y": 176,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "gold",
+       "type": "int",
+       "value": 30
+      }
+     ]
     }
    ]
   }

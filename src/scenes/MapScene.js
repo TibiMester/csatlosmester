@@ -1,16 +1,16 @@
 import * as Phaser from 'phaser';
 import { enemies } from '../enemies.js';
 import {
-  allGroupsDefeated, chestsOn, completeState, createGameState, finishBattle, flee, getCreature, getGroup, groupsOn, hasLivingCreature,
-  pickupsOn, recruit, returnCreatures, travel, updateRoaming, wildOn,
+  allGroupsDefeated, chestsOn, completeState, createGameState, finishBattle, flee, getCreature, getGroup, groupsOn,
+  hasLivingCreature, openChest, pickupsOn, recruit, returnCreatures, travel, updateRoaming, wildOn,
 } from '../gameState.js';
-import { takeItem } from '../inventory.js';
 import { gridToScreen } from '../iso.js';
 import { items } from '../items.js';
 import { START_MAP, maps } from '../maps/index.js';
 import { canStand, moveHero } from '../movement.js';
 import { updateStory } from '../quests.js';
 import { loadGame, saveGame } from '../save.js';
+import { shops } from '../shops.js';
 import { characters } from '../story/characters.js';
 import { dialogueOf } from '../story/dialogues.js';
 import { Controls } from '../ui/Controls.js';
@@ -56,6 +56,7 @@ export class MapScene extends Phaser.Scene {
 
     this.controls = new Controls(this);
     this.teamLabel = createLabel(this, '', 18, '#ffd166');
+    this.goldLabel = createLabel(this, '', 15, '#ffd166');
     this.message = createLabel(this, '', 18).setOrigin(0.5, 0);
     this.infoLabel = createLabel(this, '', 18);
     this.recruitButton = createButton(this, 'Toborzás', () => this.startRecruiting());
@@ -64,6 +65,7 @@ export class MapScene extends Phaser.Scene {
 
     this.chestButton = createButton(this, 'Kinyitás', () => this.openChest());
     this.talkButton = createButton(this, 'Beszélgetés', () => this.talk());
+    this.shopButton = createButton(this, 'Bolt', () => this.showShop());
     this.pickupButton = createButton(this, 'Felvétel', () => this.pickUp());
     this.questButton = createButton(this, 'Küldetések', () => this.showQuests(), 'K').setFontSize(14).setPadding(10, 8);
     this.bagButton = createButton(this, 'Hátizsák', () => this.showInventory(), 'B').setFontSize(14).setPadding(10, 8);
@@ -151,6 +153,13 @@ export class MapScene extends Phaser.Scene {
     this.scene.sleep();
   }
 
+  showShop() {
+    if (this.traveling) return;
+    this.controls.release();
+    this.scene.launch('ShopScene', { state: this.state, keeperId: this.nearbyShop.name, onChange: () => this.save() });
+    this.scene.sleep();
+  }
+
   // A párbeszéd alatt a térkép látszik, de áll. A gombok addig eltűnnek.
   talk() {
     this.controls.release();
@@ -177,11 +186,12 @@ export class MapScene extends Phaser.Scene {
   }
 
   openChest() {
-    const { name } = this.nearbyChest;
-    takeItem(this.state, name);
+    const { name, gold } = this.nearbyChest;
+    openChest(this.state, this.nearbyChest);
     this.save();
     this.refreshFigures();
-    this.showMessage(`Megszerezted: ${items[name].name}!\nA Hátizsákban adhatod oda valakinek.`);
+    if (gold) this.showMessage(`${gold} arany volt a ládában!`);
+    else this.showMessage(`Megszerezted: ${items[name].name}!\nA Hátizsákban adhatod oda valakinek.`);
   }
 
   // Az első nyomás csak rákérdez, a második tényleg újrakezdi a játékot.
@@ -229,11 +239,12 @@ export class MapScene extends Phaser.Scene {
     this.teamLabel.setText(`Csatlósok: ${team.length > NAMES_SHOWN ? team.length : names || 'még nincs'}`);
   }
 
-  // Felkiáltójel jelzi, ha a szereplőnek új mondanivalója van.
+  // Felkiáltójel jelzi, ha a szereplőnek új mondanivalója van, zsák a boltosokat.
   createNpc(characterId) {
     const figure = createFigure(this, characters[characterId].look);
-    if (dialogueOf(this.state, characterId).hasNews) {
-      figure.add(this.add.text(0, -60, '!', { fontFamily: 'sans-serif', fontSize: '30px', fontStyle: 'bold', color: '#ffd166', stroke: '#1b1f2a', strokeThickness: 6 }).setOrigin(0.5));
+    const isShop = Boolean(shops[characterId]);
+    if (isShop || dialogueOf(this.state, characterId).hasNews) {
+      figure.add(this.add.text(0, -60, isShop ? '💰' : '!', { fontFamily: 'sans-serif', fontSize: '30px', fontStyle: 'bold', color: '#ffd166', stroke: '#1b1f2a', strokeThickness: 6 }).setOrigin(0.5));
     }
     return figure;
   }
@@ -253,7 +264,8 @@ export class MapScene extends Phaser.Scene {
       isTaken ||= Boolean(found);
       return found;
     };
-    this.nearbyNpc = pickNear(this.npcFigures, PORTAL_REACH);
+    this.nearbyNpc = pickNear(this.npcFigures.filter(({ name }) => !shops[name]), PORTAL_REACH);
+    this.nearbyShop = pickNear(this.npcFigures.filter(({ name }) => shops[name]), PORTAL_REACH);
     this.nearbyChest = pickNear(this.chestFigures, PORTAL_REACH);
     this.nearbyPickup = pickNear(this.pickupFigures, PORTAL_REACH);
     this.nearby = pickNear(this.creatureFigures);
@@ -261,6 +273,8 @@ export class MapScene extends Phaser.Scene {
     this.nearbyPortal = pickNear(this.map.portals, PORTAL_REACH);
     this.nearbySealed = findNear(this.map.sealed);
     this.talkButton.setVisible(Boolean(this.nearbyNpc));
+    this.shopButton.setVisible(Boolean(this.nearbyShop));
+    this.goldLabel.setText(`${this.state.gold} arany`);
     this.pickupButton.setVisible(Boolean(this.nearbyPickup));
     this.chestButton.setVisible(Boolean(this.nearbyChest));
     this.recruitButton.setVisible(Boolean(this.nearby));
@@ -279,6 +293,7 @@ export class MapScene extends Phaser.Scene {
   // A gomb fölötti felirat: ki ez a csatlós, milyen nehéz az ellenfél, hova visz az átjáró.
   describeNearby() {
     if (this.nearbyNpc) return characters[this.nearbyNpc.name].name;
+    if (this.nearbyShop) return characters[this.nearbyShop.name].name;
     if (this.nearbyChest) return 'Régi láda';
     if (this.nearbyPickup) return this.nearbyPickup.title;
     if (this.nearby) {
@@ -338,7 +353,9 @@ export class MapScene extends Phaser.Scene {
       return progress;
     };
     this.wasFinished = allGroupsDefeated(this.state);
-    this.scene.launch('BattleScene', { group, members, formation: this.state.formation, onResult });
+    this.scene.launch('BattleScene', {
+      group, members, formation: this.state.formation, potions: this.state.potions, onResult,
+    });
     this.scene.sleep();
   }
 
@@ -381,6 +398,8 @@ export class MapScene extends Phaser.Scene {
     this.chestButton.setPosition(width / 2, height - 50);
     this.talkButton.setPosition(width / 2, height - 50);
     this.pickupButton.setPosition(width / 2, height - 50);
+    this.shopButton.setPosition(width / 2, height - 50);
+    this.goldLabel.setPosition(width - 70, 212);
     this.bagButton.setPosition(62, 148);
     this.questButton.setPosition(62, 192);
     this.enterButton.setPosition(width / 2, height - 50);

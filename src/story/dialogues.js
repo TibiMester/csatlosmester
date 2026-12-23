@@ -23,8 +23,8 @@ function lightOrcs(state) {
   const isShared = hasFlag(state, 'drumShared');
   setStage(state, 'warDrum', 'done');
   state.story.lights.push('orc');
-  reward(state, { item: isShared ? 'boneAmulet' : undefined, xp: 3 });
-  return `Fellobbant az orkok fénye! Minden csatlósod +3 TP${isShared ? '\nJutalom: Csontamulett' : ''}`;
+  reward(state, { item: isShared ? 'boneAmulet' : undefined, xp: 3, gold: 40 });
+  return `Fellobbant az orkok fénye! Minden csatlósod +3 TP\nJutalom: 40 arany${isShared ? ' és a Csontamulett' : ''}`;
 }
 
 const peaceLines = (state) =>
@@ -67,7 +67,7 @@ function drumChoices({ chief, thanks }) {
         [chief, 'Fogd a zászlónkat! De a másik törzs most már nem segít, ha a dobszóra jönnek az árnyak.'],
       ],
       effect(state) {
-        reward(state, { item: 'tribeBanner', xp: 0 });
+        reward(state, { item: 'tribeBanner' });
         return `${startRitual(state)}\nJutalom: Törzsi zászló`;
       },
     },
@@ -208,8 +208,8 @@ export const dialogues = {
       ],
       effect(state) {
         setStage(state, 'toySoldiers', 'done');
-        reward(state, { item: 'luckyHorse', xp: 1 });
-        return 'Jutalom: Szerencsefakó, és minden csatlósod +1 TP';
+        reward(state, { item: 'luckyHorse', xp: 1, gold: 20 });
+        return 'Jutalom: Szerencsefakó, 20 arany, és minden csatlósod +1 TP';
       },
     },
     { when: () => true, lines: [['csimbok', 'Ha nagy leszek, én is csatlósmester leszek. Vagy szakács. Urgnak kellene egy.']] },

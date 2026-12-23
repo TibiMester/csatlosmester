@@ -1,9 +1,10 @@
 import { chargeNeeded } from './battle/abilities.js';
 
 // A tárgyak. Mindegyikből egy van a játékban: ládában (a térképek chest
-// objektumai), egy ellenséges csapatnál (az enemies.js loot mezője), vagy egy
-// küldetés jutalma (story/dialogues.js).
+// objektumai), egy ellenséges csapatnál (az enemies.js loot mezője), egy boltban
+// (shops.js), vagy egy küldetés jutalma (story/dialogues.js).
 // slot: felszerelés vagy talizmán, egy csatlósnál mindkettőből egy lehet.
+// price: az ára. Amelyiknek nincs, azt nem lehet eladni.
 // text: ezt látja a játékos. apply: a csata elején beállítja a hatást a viselőn
 // (a mezők magyarázata a battle/battle.js createFighter függvényében van).
 export const SLOTS = { gear: 'Felszerelés', charm: 'Talizmán' };
@@ -13,6 +14,7 @@ export const items = {
     name: 'Tölgykéreg vért',
     slot: 'gear',
     icon: '🌳',
+    price: 70,
     text: '+25% életerő.',
     apply(fighter) {
       fighter.maxLife *= 1.25;
@@ -23,6 +25,7 @@ export const items = {
     name: 'Mohapajzs',
     slot: 'gear',
     icon: '🛡️',
+    price: 80,
     text: 'A csatát 80 pontos pajzzsal kezdi.',
     apply(fighter) {
       fighter.shield += 80;
@@ -32,6 +35,7 @@ export const items = {
     name: 'Törp láncing',
     slot: 'gear',
     icon: '⛓️',
+    price: 80,
     text: 'Minden kapott ütés 3 ponttal gyengébb.',
     apply(fighter) {
       fighter.armor += 3;
@@ -41,6 +45,7 @@ export const items = {
     name: 'Ködköpeny',
     slot: 'gear',
     icon: '☁️',
+    price: 80,
     text: 'Az első 4 találat elsuhan mellette.',
     apply(fighter) {
       fighter.dodges += 4;
@@ -50,6 +55,7 @@ export const items = {
     name: 'Hosszú dárda',
     slot: 'gear',
     icon: '🔱',
+    price: 60,
     text: 'Egy mezővel messzebbre ér el.',
     apply(fighter) {
       fighter.range += 1;
@@ -59,6 +65,7 @@ export const items = {
     name: 'Árnyékpenge',
     slot: 'gear',
     icon: '🗡️',
+    price: 90,
     text: '+25% sebzés.',
     apply(fighter) {
       fighter.damage *= 1.25;
@@ -68,6 +75,7 @@ export const items = {
     name: 'Repedt harci dob',
     slot: 'gear',
     icon: '🥁',
+    price: 90,
     text: '20%-kal gyorsabban üt.',
     apply(fighter) {
       fighter.attackTime /= 1.2;
@@ -88,6 +96,7 @@ export const items = {
     name: 'Megmentő tollpihe',
     slot: 'charm',
     icon: '🕊️',
+    price: 120,
     text: 'Csatánként egyszer megmenti a haláltól.',
     apply(fighter) {
       fighter.rescue = 0.3;
@@ -97,6 +106,7 @@ export const items = {
     name: 'Hajnalharmat',
     slot: 'charm',
     icon: '💧',
+    price: 60,
     text: 'Másodpercenként az életereje 1,5%-át gyógyítja.',
     apply(fighter) {
       fighter.regen += 0.015;
@@ -106,6 +116,7 @@ export const items = {
     name: 'Holdkő',
     slot: 'charm',
     icon: '🌙',
+    price: 80,
     text: 'A képessége feltöltve indul.',
     apply(fighter) {
       if (fighter.ability) fighter.charge = chargeNeeded(fighter);
@@ -115,6 +126,7 @@ export const items = {
     name: 'Visszhangcsengő',
     slot: 'charm',
     icon: '🔔',
+    price: 80,
     text: 'A képessége 35%-kal erősebb.',
     apply(fighter) {
       fighter.abilityPower *= 1.35;
@@ -124,6 +136,7 @@ export const items = {
     name: 'Vérkő',
     slot: 'charm',
     icon: '♦️',
+    price: 60,
     text: 'Fél életerő alatt 50%-kal gyorsabban üt.',
     apply(fighter) {
       fighter.rage += 0.5;
@@ -133,6 +146,7 @@ export const items = {
     name: 'Denevérfog',
     slot: 'charm',
     icon: '🦇',
+    price: 70,
     text: 'A sima ütései sebzésének 25%-át visszagyógyítja.',
     apply(fighter) {
       fighter.drain = 0.25;
@@ -142,6 +156,7 @@ export const items = {
     name: 'Tüskés medál',
     slot: 'charm',
     icon: '🌹',
+    price: 60,
     text: 'Aki közelről megüti, 6 sebzést kap.',
     apply(fighter) {
       fighter.thorns = 6;
@@ -166,6 +181,117 @@ export const items = {
     apply(fighter) {
       fighter.moveTime *= 0.6;
       fighter.dodges += 2;
+    },
+  },
+
+  // Ezek boltokban kaphatók.
+  travelBoots: {
+    name: 'Vándorbakancs',
+    slot: 'gear',
+    icon: '🥾',
+    price: 45,
+    text: 'Gyorsabban lép, és +12% életerő.',
+    apply(fighter) {
+      fighter.moveTime *= 0.6;
+      fighter.maxLife *= 1.12;
+      fighter.life = fighter.maxLife;
+    },
+  },
+  twinBlades: {
+    name: 'Ork ikerkard',
+    slot: 'gear',
+    icon: '⚔️',
+    price: 100,
+    text: '+40% sebzés, de minden kapott ütés 2 ponttal erősebb.',
+    apply(fighter) {
+      fighter.damage *= 1.4;
+      fighter.armor -= 2;
+    },
+  },
+  ironFist: {
+    name: 'Vaskesztyű',
+    slot: 'gear',
+    icon: '🥊',
+    price: 85,
+    text: '+15% sebzés, és 10%-kal gyorsabban üt.',
+    apply(fighter) {
+      fighter.damage *= 1.15;
+      fighter.attackTime /= 1.1;
+    },
+  },
+  gearArmor: {
+    name: 'Fogaskerekes páncél',
+    slot: 'gear',
+    icon: '⚙️',
+    price: 100,
+    text: 'Minden kapott ütés 5 ponttal gyengébb, de 10%-kal lassabban üt.',
+    apply(fighter) {
+      fighter.armor += 5;
+      fighter.attackTime *= 1.1;
+    },
+  },
+  rootStaff: {
+    name: 'Gyökérbot',
+    slot: 'gear',
+    icon: '🌿',
+    price: 80,
+    text: 'A képessége 25%-kal erősebb.',
+    apply(fighter) {
+      fighter.abilityPower *= 1.25;
+    },
+  },
+  luckyClover: {
+    name: 'Szerencselóhere',
+    slot: 'charm',
+    icon: '🍀',
+    price: 50,
+    text: 'Ha a viselője túléli a győztes csatát, +10 arany jár. +5% életerő.',
+    apply(fighter) {
+      fighter.maxLife *= 1.05;
+      fighter.life = fighter.maxLife;
+    },
+  },
+  runeStone: {
+    name: 'Rúnakő',
+    slot: 'charm',
+    icon: '🗿',
+    price: 90,
+    text: '+20% életerő, és minden kapott ütés 1 ponttal gyengébb.',
+    apply(fighter) {
+      fighter.maxLife *= 1.2;
+      fighter.life = fighter.maxLife;
+      fighter.armor += 1;
+    },
+  },
+  leafCrown: {
+    name: 'Levélkorona',
+    slot: 'charm',
+    icon: '🍃',
+    price: 80,
+    text: 'Másodpercenként az életereje 1%-át gyógyítja, a képessége 15%-kal erősebb.',
+    apply(fighter) {
+      fighter.regen += 0.01;
+      fighter.abilityPower *= 1.15;
+    },
+  },
+  mistMask: {
+    name: 'Ködmaszk',
+    slot: 'charm',
+    icon: '🎭',
+    price: 90,
+    text: 'Az első 3 találat elsuhan mellette.',
+    apply(fighter) {
+      fighter.dodges += 3;
+    },
+  },
+  starDust: {
+    name: 'Csillagpor',
+    slot: 'charm',
+    icon: '✨',
+    price: 120,
+    text: 'Eggyel kevesebb ütés tölti fel a képességét.',
+    apply(fighter) {
+      if (fighter.ability) fighter.chargeBonus += 1;
     },
   },
 };

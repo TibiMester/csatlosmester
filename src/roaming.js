@@ -43,6 +43,7 @@ export function roamingGroup({ threat, members }) {
   return {
     ...stage,
     name: 'Kóborló csapat',
+    gold: 10 + threat * 2,
     leader: strongest,
     power: powerOf(threat),
     fighters: placeMembers(members),

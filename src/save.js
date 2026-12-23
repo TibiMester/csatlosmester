@@ -4,7 +4,7 @@
 //   1. növeld a SAVE_VERSION értékét,
 //   2. írj egy átalakítást a MIGRATIONS listába a régi verziószám alá,
 //   3. próbáld ki egy régi mentéssel.
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 const KEY = 'csatlosmester-mentes';
 const BACKUP_KEY = 'csatlosmester-hibas-mentes';
@@ -55,6 +55,21 @@ const MIGRATIONS = {
     heroPos,
     state: { ...state, story: { stages: {}, flags: [], found: [], lights: [] } },
   }),
+  // 8: arany, boltok, italok. Az eddigi győzelmek és küldetések aranya utólag jár.
+  7: ({ state, heroPos }) => {
+    const chests = [
+      'oakArmor', 'whiteFeather', 'morningDew', 'longSpear', 'warDrum', 'bloodstone', 'chainMail', 'echoBell', 'mossShield', 'moonstone',
+    ];
+    const prizes = {
+      strays: 15, shadowPatrol: 25, ambush: 35, pack: 50, lord: 100,
+      drumThieves: 40, mineHorrors: 40, leafEaters: 40, mistWalkers: 40, drumRitual: 50,
+    };
+    let gold = state.defeated.reduce((sum, group) => sum + (prizes[group] ?? 0), 0);
+    if (state.story.stages.warDrum === 'done') gold += 40;
+    if (state.story.stages.toySoldiers === 'done') gold += 20;
+    const opened = state.items.filter((id) => chests.includes(id));
+    return { heroPos, state: { ...state, gold, sold: [], potions: {}, opened } };
+  },
 };
 
 // data: { state, heroPos }. Igazat ad vissza, ha sikerült menteni.

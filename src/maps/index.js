@@ -10,7 +10,8 @@ import valley from './valley.json' with { type: 'json' };
 //   start: itt kezd a hős. enemy: ellenséges csapat, a neve az enemies.js-ből.
 //   portal: átjáró. to: melyik térképre visz, target: ott melyik átjáróhoz,
 //   kind: portal, tunnel vagy gate, hidden: nem látszik a kis térképen.
-//   chest: láda, a neve a benne lévő tárgy az items.js-ből.
+//   chest: láda, a neve a benne lévő tárgy az items.js-ből, vagy gold: ennyi
+//   arany van benne.
 //   npc: szereplő, a neve a story/characters.js-ből.
 //   pickup: felvehető küldetéstárgy, title a felirata.
 //   quest és stage: ha van, csak a küldetés ezen szakaszában látszik.

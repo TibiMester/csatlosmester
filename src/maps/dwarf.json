@@ -11,7 +11,7 @@
  "tilewidth": 64,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 7,
+ "nextobjectid": 9,
  "properties": [
   {
    "name": "name",
@@ -340,6 +340,38 @@
      "rotation": 0,
      "visible": true,
      "properties": []
+    },
+    {
+     "id": 7,
+     "name": "ulloke",
+     "type": "npc",
+     "point": true,
+     "x": 304,
+     "y": 720,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 8,
+     "name": "goldDwarf",
+     "type": "chest",
+     "point": true,
+     "x": 656,
+     "y": 400,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "gold",
+       "type": "int",
+       "value": 30
+      }
+     ]
     }
    ]
   }

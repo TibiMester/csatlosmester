@@ -1,6 +1,7 @@
 import { abilities, chargeNeeded } from './abilities.js';
 import { distance, enemiesOf, hurt, isAlive } from './fighters.js';
 import { items } from '../items.js';
+import { potions } from '../potions.js';
 import { applyRaces } from './races.js';
 
 // Az automata csata szabályai, rajzolás nélkül.
@@ -50,8 +51,12 @@ export function createFighter(id, side, stats, { col, row }) {
   return fighter;
 }
 
-export function createBattle(fighters) {
+// potion (nem kötelező): a játékos csapata által megivott ital neve.
+export function createBattle(fighters, potion) {
   applyRaces(fighters);
+  for (const fighter of fighters) {
+    if (potion && fighter.side === 'player') potions[potion].apply(fighter);
+  }
   return { phase: 'fighting', fighters, cols: COLS, rows: ROWS }; // fighting -> won vagy lost
 }
 

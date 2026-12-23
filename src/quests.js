@@ -63,8 +63,9 @@ export function addFlag({ story }, flag) {
   if (!story.flags.includes(flag)) story.flags.push(flag);
 }
 
-// Jutalom: tárgy (nem kötelező) és TP a csapat minden tagjának.
-export function reward(state, { item, xp }) {
+// Jutalom (egyik sem kötelező): tárgy, arany, és TP a csapat minden tagjának.
+export function reward(state, { item, xp = 0, gold = 0 }) {
+  state.gold += gold;
   if (item) takeItem(state, item);
   for (const id of state.team) state.xp[id] = (state.xp[id] ?? 0) + xp;
 }
