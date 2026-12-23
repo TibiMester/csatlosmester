@@ -5,15 +5,15 @@ import { advanceTime, createTrialState, isOver, ramp, updatePhase } from './phas
 export const ARENA_RADIUS = 200;
 export const MAX_LIFE = 5;
 
-const HERO_SPEED = 230;
+const HERO_SPEED = 205;
 const CREATURE_RADIUS = 45; // ennél közelebb a hős nem mehet a lényhez, meg kell kerülnie
 const TOUCH_DISTANCE = 28; // ennyire kell megközelíteni egy árnyat, hogy eltűnjön
 const HIT_DISTANCE = 24; // ennyire közelről sebzi meg az árny a lényt
 
 // Az árnyak véletlen irányból, egyesével jönnek, és folyamatosan gyorsulnak:
 // START az első, END az utolsó pillanat értéke.
-const START = { interval: 1.3, speed: 55 }; // interval: két árny között eltelt idő
-const END = { interval: 0.55, speed: 110 };
+const START = { interval: 1.3, speed: 50 }; // interval: két árny között eltelt idő
+const END = { interval: 0.6, speed: 100 };
 
 // A tank képessége: nagyot dobbant, és eltünteti a közeli árnyakat.
 export const SLAM_RADIUS = 85;

@@ -9,6 +9,7 @@ export function createTrialState(life) {
   return {
     phase: 'alone', // alone -> together -> final -> won vagy lost
     life,
+    failed: false, // más okból is véget érhet a próba, nem csak ha elfogy az életerő
     time: 0,
     trust: 0, // 0-100, az idővel telik
     shadows: [],
@@ -37,8 +38,8 @@ export function updatePhase(state, events) {
   events.push({ type: next });
 }
 
-function nextPhase({ life, time }) {
-  if (life === 0) return 'lost';
+function nextPhase({ life, failed, time }) {
+  if (life === 0 || failed) return 'lost';
   if (time >= DURATION) return 'won';
   if (time >= FINAL_AT) return 'final';
   if (time >= STAND_AT) return 'together';

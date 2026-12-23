@@ -1,5 +1,5 @@
-const RADIUS = 60; // a joystick alapjának sugara
-const DEAD_ZONE = 0.15; // ennél kisebb kitérésre nem reagál
+const RADIUS = 45; // a joystick alapjának sugara
+const DEAD_ZONE = 0.2; // ennél kisebb kitérésre nem reagál
 
 // Átlátszó joystick: ott jelenik meg, ahol az ujj a képernyőhöz ér,
 // és eltűnik, amikor felemelik. Egérre nem reagál.
@@ -10,7 +10,7 @@ export class Joystick {
 
     // A setScrollFactor(0) miatt nem mozdul el a kamerával.
     this.base = scene.add.circle(0, 0, RADIUS, 0xffffff, 0.15).setStrokeStyle(2, 0xffffff, 0.4);
-    this.knob = scene.add.circle(0, 0, 26, 0xffffff, 0.45);
+    this.knob = scene.add.circle(0, 0, 22, 0xffffff, 0.45);
     for (const part of [this.base, this.knob]) part.setScrollFactor(0).setDepth(1000);
     this.setVisible(false);
 
@@ -53,6 +53,9 @@ export class Joystick {
     if (length > 1) {
       x /= length;
       y /= length;
+      // Az alap az ujj után megy, így forduláskor elég egy rövid mozdulat
+      // az ellenkező irányba, nem kell az egész utat visszahúzni.
+      this.base.setPosition(this.pointer.x - x * RADIUS, this.pointer.y - y * RADIUS);
     }
     this.knob.setPosition(this.base.x + x * RADIUS, this.base.y + y * RADIUS);
     if (length >= DEAD_ZONE) this.direction = { x, y };

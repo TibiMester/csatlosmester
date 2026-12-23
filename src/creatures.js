@@ -39,4 +39,22 @@ export const creatures = {
     ],
     returnWhen: { type: 'time', seconds: 120 },
   },
+  morzsa: {
+    name: 'Morzsa',
+    role: 'támogató',
+    trial: 'light',
+    look: { body: 0xe58fb8, head: 0xffd9ec, scale: 0.9 },
+    texts: {
+      intro: 'Morzsa, az erdei szellem fénye kialvóban!\nGyűjts neki szikrákat, és kerüld az árnyakat.',
+      accept: 'Hozok fényt!',
+      start: 'Ne hagyd kialudni a fényét!',
+      joins: '„Nem hagytál a sötétben. Veled tartok!”',
+    },
+    spots: [
+      { col: 13.5, row: 15.5 },
+      { col: 2.5, row: 1.5 },
+      { col: 18.5, row: 8.5 },
+    ],
+    returnWhen: { type: 'time', seconds: 180 },
+  },
 };

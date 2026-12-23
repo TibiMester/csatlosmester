@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { creatures } from '../creatures.js';
 import { ArcheryTrial } from '../recruit/ArcheryTrial.js';
 import { DefenseTrial } from '../recruit/DefenseTrial.js';
+import { LightTrial } from '../recruit/LightTrial.js';
 import { HERO_LOOK, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const HUD_HEIGHT = 120;
@@ -10,6 +11,7 @@ const HUD_HEIGHT = 120;
 const TRIALS = {
   defense: DefenseTrial,
   archery: ArcheryTrial,
+  light: LightTrial,
 };
 
 // Toborzás. Ami minden próbában közös, az itt van: a bevezető, a csíkok, a
@@ -39,7 +41,7 @@ export class RecruitScene extends Phaser.Scene {
 
     this.bars = this.add.graphics();
     this.trustLabel = createLabel(this, 'Bizalom', 14);
-    this.lifeLabel = createLabel(this, `${name} életereje`, 14);
+    this.lifeLabel = createLabel(this, this.trial.lifeLabel ?? `${name} életereje`, 14);
     this.banner = createLabel(this, texts.intro, 18);
     this.button = createButton(this, texts.accept, () => this.start());
 
