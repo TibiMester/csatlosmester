@@ -11,8 +11,8 @@ function shades(color) {
   return [darkest, dark, base, mix(color, 0xc9b8ff, 0.3)];
 }
 
-const SMALL = { width: 76, height: 68, footX: 38, footY: 62 };
-const BIG = { width: 148, height: 112, footX: 74, footY: 104 };
+export const SMALL = { width: 76, height: 68, footX: 38, footY: 62 };
+export const BIG = { width: 148, height: 112, footX: 74, footY: 104 };
 
 // frame: a kép mérete, height: ilyen magas a figura, shadow: a földre vetett árnyék szélessége.
 export const MONSTERS = {
@@ -25,8 +25,8 @@ export const MONSTERS = {
   morvan: { frame: BIG, height: 92, shadow: 46, draw: drawMorvan },
 };
 
-export function drawMonster(kind, pose) {
-  const { frame, draw } = MONSTERS[kind];
+// Egy lény rajza egy mozdulatban. being: a MONSTERS vagy a BEINGS (beings.js) egyik eleme.
+export function drawBeing({ frame, draw }, pose) {
   const image = new Pixels(frame.width, frame.height);
   const layer = (paint, outline = INK) => {
     const part = new Pixels(frame.width, frame.height);

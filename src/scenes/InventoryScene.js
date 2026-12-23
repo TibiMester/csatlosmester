@@ -3,8 +3,7 @@ import { createFighter } from '../battle/battle.js';
 import { getCreature } from '../gameState.js';
 import { equip, ownerOf, unequip } from '../inventory.js';
 import { SLOTS, items } from '../items.js';
-import { potions } from '../potions.js';
-import { createButton, createFigure, createLabel } from '../ui/widgets.js';
+import { createButton, createFigure, createIcon, createLabel } from '../ui/widgets.js';
 
 const WIDTH = 360; // a csapat és a tárgyak része is ilyen széles
 const HEADER = 50; // hely felül a címnek
@@ -82,15 +81,15 @@ export class InventoryScene extends Phaser.Scene {
       const x = (i % TEAM.cols) * TEAM.cellW;
       const y = Math.floor(i / TEAM.cols) * TEAM.cellH;
       const { name, look } = getCreature(this.state, id);
-      const icons = Object.values(equipment[id] ?? {}).map((itemId) => items[itemId].icon);
-      const figure = createFigure(this, look).setPosition(x + 26, y + 54);
+      const icons = Object.values(equipment[id] ?? {});
+      const figure = createFigure(this, look).setPosition(x + (icons.length > 0 ? 25 : TEAM.cellW / 2), y + 56);
       view.add([
         this.cell(x, y, TEAM.cellW, TEAM.cellH, id === this.creatureId ? COLORS.selected : null, () => {
           this.creatureId = id;
         }),
         figure,
         this.text(x + TEAM.cellW / 2, y + 66, name, 13),
-        ...icons.map((icon, n) => this.text(x + 57, y + 18 + n * 22, icon, 15)),
+        ...icons.map((itemId, n) => createIcon(this, itemId).setPosition(x + 55, y + 17 + n * 26)),
       ]);
     });
     return view;
@@ -100,7 +99,7 @@ export class InventoryScene extends Phaser.Scene {
     const { state, creatureId, itemId } = this;
     const view = this.add.container(0, 0);
     if (creatureId) view.add(this.drawCreature(creatureId));
-    view.add(this.text(WIDTH / 2, BAG.y - 14, `Tárgyak: ${state.items.length}${this.listPotions()}`, 14, '#ffd166'));
+    view.add(this.drawBagTitle());
     state.items.forEach((id, i) => {
       const x = (i % BAG.cols) * BAG.cell;
       const y = BAG.y + Math.floor(i / BAG.cols) * BAG.cell;
@@ -109,7 +108,7 @@ export class InventoryScene extends Phaser.Scene {
         this.cell(x, y, BAG.cell, BAG.cell, id === itemId ? COLORS.selected : null, () => {
           this.itemId = id;
         }),
-        this.text(x + BAG.cell / 2, y + BAG.cell / 2, items[id].icon, 24),
+        createIcon(this, id).setPosition(x + BAG.cell / 2, y + BAG.cell / 2),
       ]);
       // Zöld pötty: valaki már viseli.
       if (owner) view.add(this.add.circle(x + BAG.cell - 9, y + 9, 4, COLORS.worn));
@@ -118,10 +117,19 @@ export class InventoryScene extends Phaser.Scene {
     return view;
   }
 
-  // Például „   Italok: 🧪 2”. Az italokat a csata előtt lehet meginni.
-  listPotions() {
-    const owned = Object.entries(this.state.potions).map(([id, count]) => `${potions[id].icon} ${count}`);
-    return owned.length > 0 ? `   Italok: ${owned.join('  ')}` : '';
+  // A tárgyak száma, mellette az italok képe és darabszáma. Az italokat a csata
+  // előtt lehet meginni.
+  drawBagTitle() {
+    const owned = Object.entries(this.state.potions).filter(([, count]) => count > 0);
+    const title = this.text(0, 0, `Tárgyak: ${this.state.items.length}${owned.length > 0 ? '   Italok:' : ''}`, 14, '#ffd166');
+    const step = 46; // egy ital képe és száma
+    const left = -(title.width + owned.length * step) / 2;
+    title.setX(left + title.width / 2);
+    const drinks = owned.flatMap(([id, count], i) => {
+      const x = left + title.width + i * step;
+      return [createIcon(this, id).setPosition(x + 19, 0), this.text(x + 38, 0, count, 14)];
+    });
+    return this.add.container(WIDTH / 2, BAG.y - 14, [title, ...drinks]);
   }
 
   drawCreature(id) {
@@ -133,7 +141,7 @@ export class InventoryScene extends Phaser.Scene {
       this.text(WIDTH / 2, 36, `Életerő: ${number(maxLife)}   Sebzés: ${number(damage)}   Ütés: ${number(attackTime)} mp`, 14),
       ...Object.entries(SLOTS).map(([slot, label], i) => {
         const item = items[worn[slot]];
-        return this.text(WIDTH / 2, 62 + i * 22, `${label}: ${item ? `${item.icon} ${item.name}` : 'üres'}`, 14, item ? '#ffffff' : '#9aa3b5');
+        return this.text(WIDTH / 2, 62 + i * 22, `${label}: ${item ? item.name : 'üres'}`, 14, item ? '#ffffff' : '#9aa3b5');
       }),
     ];
   }

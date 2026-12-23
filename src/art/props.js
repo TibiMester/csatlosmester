@@ -7,7 +7,7 @@ import { Pixels, mix, noise, shades } from './pixels.js';
 const INK = 0x1a1226;
 const STONE = shades(0x8f92ac);
 
-function sprite(width, height, draw, outline = INK) {
+export function sprite(width, height, draw, outline = INK) {
   const image = new Pixels(width, height);
   const layer = (paint, line = outline) => {
     const part = new Pixels(width, height);

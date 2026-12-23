@@ -1,6 +1,6 @@
 import { MONSTERS } from './art/monsters.js';
 
-const monsterLook = (monster) => ({ scale: 1, height: MONSTERS[monster].height, art: { monster } });
+const monsterLook = (kind) => ({ scale: 1, height: MONSTERS[kind].height, art: { kind } });
 
 // Az ellenfelek adatai. A stats mezők magyarázata a battle/battle.js fájlban van.
 export const enemies = {

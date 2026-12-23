@@ -184,8 +184,8 @@ export class BattleScene extends Phaser.Scene {
     const { name, kind, level, xp, nextXp } = this.members.get(fighter.id);
     const progress = nextXp ? `${xp}/${nextXp} TP` : 'a legmagasabb';
     const ability = abilities[fighter.ability];
-    const worn = this.members.get(fighter.id).stats.items.map((id) => ` ${items[id].icon}`).join('');
-    this.banner.setText(`${name} (${kind})\n${level}. szint (${progress})${worn}\n${ability.name}: ${chargeNeeded(fighter)} ütés után ${ability.text}`);
+    const worn = this.members.get(fighter.id).stats.items.map((id) => items[id].name).join(', ');
+    this.banner.setText(`${name} (${kind}), ${level}. szint (${progress})${worn && `\nViseli: ${worn}`}\n${ability.name}: ${chargeNeeded(fighter)} ütés után ${ability.text}`);
     this.drag(pointer);
   }
 
@@ -250,8 +250,8 @@ export class BattleScene extends Phaser.Scene {
       this.banner.setText('Most nem isztok semmit.');
       return;
     }
-    const { name, icon, text } = potions[this.potion];
-    this.potionButton.setText(`Ital ${icon}`);
+    const { name, text } = potions[this.potion];
+    this.potionButton.setText(name);
     this.banner.setText(`${name} (${this.ownedPotions[this.potion]} db): ${text}\nA csata elején isszátok meg. Koppints újra a következőhöz!`);
   }
 
@@ -384,7 +384,7 @@ export class BattleScene extends Phaser.Scene {
         `Győzelem! Minden túlélő +${xp} TP, zsákmány: ${gold} arany`,
         names ? `Elesett: ${names}.` : 'Mindenki túlélte!',
         raised && `Szintet lépett: ${raised}`,
-        loot && `Új tárgy: ${items[loot].icon} ${items[loot].name}`,
+        loot && `Új tárgy: ${items[loot].name}`,
       ];
       this.banner.setFontSize(15).setText(lines.filter(Boolean).join('\n')); // sok sor is elférjen
       for (const levelUp of levelUps) this.showLevelUp(levelUp);

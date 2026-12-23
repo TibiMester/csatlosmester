@@ -43,8 +43,10 @@ const RACES = {
 // párbeszédek képe, hogy ne takarja a szöveget.
 export function drawPerson({ race, role, id, isBack = false, isShade = false, isUnarmed = false }, pose) {
   const image = new Pixels(FRAME.width, FRAME.height);
-  const { skin, hair, wide, tall } = RACES[race];
   const style = styleOf(role, id);
+  const { skin, wide } = RACES[race];
+  const hair = style.hair ?? RACES[race].hair;
+  const tall = RACES[race].tall * (style.small ?? 1);
   const x = FRAME.footX + (pose.lean ?? 0);
   const hip = FRAME.footY - tall * 0.36 + pose.dip * 0.6;
   const neck = FRAME.footY - tall + pose.dip;
@@ -100,10 +102,10 @@ function drawLegs({ half, hip, pose, role, race }, layer) {
 }
 
 function drawTorso(body, layer) {
-  const { x, half, hip, neck, cloth, role, skin, isBack } = body;
+  const { x, half, hip, neck, cloth, role, skin, isBack, style } = body;
   const top = neck - 1;
   const bottom = hip + 3;
-  if (role === 'support') {
+  if (role === 'support' || style.robe) {
     // Földig érő köpeny.
     const hem = FRAME.footY - 3;
     layer((p) => {
@@ -128,6 +130,12 @@ function drawTorso(body, layer) {
       p.rect(x - half, bottom - 2, Math.round(half * 2), 2, LEATHER[1]);
       if (!isBack) p.rect(x, bottom - 2, 3, 2, GOLD[2]);
     });
+  }
+  if (style.apron && !isBack) {
+    layer((p) => {
+      p.shape([[x - half + 2, top + 5], [x + half - 1, top + 5], [x + half - 1, bottom + 4], [x - half + 2, bottom + 4]], shades(style.apron));
+      p.rect(x - 2, top, 5, 6, style.apron);
+    }, null);
   }
   // Karok: mozgás közben ellentétesen lendülnek a lábakkal.
   for (const side of [-1, 1]) {
@@ -185,7 +193,7 @@ function drawFace({ image, head: { x, y }, skin, hair, race, style }, layer) {
     if (race === 'orc') image.line(ex - 1, y - 2, ex + 2, y - 1, skin[0]);
   }
   if (style.mask) return; // az arcát kendő takarja
-  if (race === 'dwarf') {
+  if (race === 'dwarf' && style.beard !== null) {
     layer((p) => {
       p.ball(x + 1, y + 8, 9, 6.5, hair);
       p.shape([[x - 6, y + 10], [x + 8, y + 10], [x + 2, y + 18]], hair);
@@ -199,6 +207,15 @@ function drawFace({ image, head: { x, y }, skin, hair, race, style }, layer) {
   image.set(x - 4, y + 5, mix(skin[2], 0xff6a5a, 0.4));
   image.set(x + 8, y + 5, mix(skin[2], 0xff6a5a, 0.4));
   image.rect(x + 1, y + 6, 3, 1, skin[0]);
+  if (style.beard) {
+    const beard = shades(style.beard);
+    layer((p) => {
+      p.shape([[x - 7, y + 4], [x + 10, y + 4], [x + 8, y + 11], [x + 2, y + 17], [x - 4, y + 11]], beard);
+      p.line(x - 1, y + 8, x + 1, y + 14, beard[1]);
+    });
+    layer((p) => p.ball(x + 2, y + 4, 2.2, 1.8, skin), skin[0]);
+    return;
+  }
   if (race === 'orc') {
     for (const tooth of [x - 1, x + 5]) {
       image.rect(tooth, y + 4, 2, 3, 0xfff6dc);
@@ -230,6 +247,15 @@ function drawHair({ head: { x, y }, hair, race, role, isBack, style }, layer) {
     p.line(x - 6, y - 8, x + 1, y - 10, hair[3], 2);
     if (isBack) for (const [dx, from] of [[-6, -3], [-1, -6], [4, -4], [8, 0]]) p.line(x + dx, y + from, x + dx - 1, y + 7, hair[1]);
   });
+  if (style.bun) layer((p) => p.ball(x - 5, y - 13, 5.5, 5, hair));
+  if (style.braids && !isBack) {
+    for (const side of [-1, 1]) {
+      layer((p) => {
+        for (const i of [0, 1, 2]) p.ball(x + side * 10, y + 5 + i * 4, 3, 2.8, hair);
+        p.rect(x + side * 10 - 2, y + 15, 4, 2, 0xc23b3b);
+      });
+    }
+  }
   if (race === 'forest') {
     // Levelek a hajában.
     layer((p) => {
@@ -274,6 +300,44 @@ function drawHat({ head: { x, y }, cloth, style, isBack }, layer) {
     });
     if (!isBack) for (const gx of [x - 4, x + 5]) layer((p) => p.ball(gx, y - 5, 3.4, 3, shades(0x7fd8ff)), GOLD[1]);
   }
+  if (style.hat === 'miner') {
+    layer((p) => {
+      p.ball(x, y - 5, 11.5, 8, shades(0xd8a83a));
+      p.erase((i, j) => j >= y - 3);
+      p.rect(x - 12, y - 5, 25, 2, 0xa87a24);
+    });
+    // Lámpás a sisakján.
+    if (!isBack) layer((p) => p.ball(x + 3, y - 8, 3, 3, [0xffc64a, 0xffe98a, 0xfff6cf, 0xffffff]), 0x6b4a1c);
+  }
+  if (style.hat === 'cap') {
+    layer((p) => {
+      p.ball(x - 1, y - 6, 11, 7, cloth);
+      p.erase((i, j) => j >= y - 4);
+      p.rect(x - 11, y - 6, 22, 2, GOLD[2]);
+      if (!isBack) p.rect(x + 2, y - 4, 12, 2, 0x1f3a54);
+    });
+  }
+  if (style.hat === 'chef') {
+    const white = shades(0xf6f2e8);
+    layer((p) => {
+      for (const [dx, dy] of [[-7, -16], [7, -16], [0, -19]]) p.ball(x + dx, y + dy, 7, 6, white);
+      p.rect(x - 9, y - 14, 19, 8, white[2]);
+      p.rect(x - 9, y - 8, 19, 2, white[1]);
+    });
+  }
+  if (style.hat === 'skull') {
+    // Csontkoponyás törzsfői fejdísz, tollakkal.
+    const bone = shades(0xeadfc4);
+    for (const [dx, tipX, color] of [[-7, -15, 0xd1394f], [0, -2, 0xf2b63c], [7, 13, 0xd1394f]]) {
+      layer((p) => p.shape([[x + dx - 3, y - 9], [x + tipX, y - 26], [x + dx + 4, y - 10]], shades(color)));
+    }
+    layer((p) => {
+      p.ball(x, y - 9, 9, 6, bone);
+      p.rect(x - 5, y - 10, 4, 3, INK);
+      p.rect(x + 3, y - 10, 4, 3, INK);
+      p.rect(x - 4, y - 5, 9, 2, bone[1]);
+    });
+  }
   if (HOODS.includes(style.hat)) {
     // Csuklya: körben az arcát szabadon hagyja.
     layer((p) => {
@@ -310,6 +374,14 @@ function drawBackGear({ x, neck, hip, half, role, isBack, cloth, pose, style }, 
     const hem = hip + 5;
     layer((p) => p.shape([[x - half, neck], [x + half, neck], [x + half + 3 + sway, hem], [x - half - 5 + sway, hem]], shades(0x3d5fa8)));
     if (isBack) layer((p) => p.rect(x - half, neck - 1, Math.round(half * 2), 2, GOLD[2]));
+  }
+  if (style.pack) {
+    const cloth = shades(style.pack);
+    layer((p) => {
+      p.ball(x - half - 1, neck + 5, 8, 10, cloth);
+      p.rect(x - half - 9, neck + 3, 9, 2, cloth[0]);
+    });
+    layer((p) => p.ball(x - half + 1, neck - 6, 8, 3.5, shades(0xe0cfa0)));
   }
   if (role === 'ranged') {
     layer((p) => {
@@ -423,6 +495,51 @@ const WEAPONS = {
     gear((p) => p.rect(hand.right + 2, hand.y - 20, 2, FRAME.footY - hand.y + 19, WOOD[2]), INK, 0.35);
     STAFF_TOPS[style.top](hand.right + 3, hand.y - 23, (draw, outline) => gear(draw, outline, 0.35), shades(style.glow));
     fist(hand.right + 2);
+  },
+  pickaxe({ hand, gear, fist }) {
+    gear((p) => {
+      p.line(hand.right - 2, hand.y + 6, hand.right + 5, hand.y - 15, WOOD[2], 2);
+      p.shape([[hand.right - 7, hand.y - 15], [hand.right + 3, hand.y - 21], [hand.right + 16, hand.y - 11], [hand.right + 6, hand.y - 15]], STEEL);
+    });
+    fist(hand.right);
+  },
+  ladle({ hand, gear, fist }) {
+    gear((p) => {
+      p.line(hand.right, hand.y + 3, hand.right + 4, hand.y - 13, WOOD[2], 2);
+      p.ball(hand.right + 6, hand.y - 15, 5, 4, STEEL);
+      p.ball(hand.right + 6, hand.y - 16, 3, 1.6, [0xd87a30, 0xd87a30, 0xf0a040, 0xf0a040]);
+    });
+    fist(hand.right);
+  },
+  toySword({ hand, gear, fist }) {
+    gear((p) => {
+      p.line(hand.right, hand.y, hand.right + 6, hand.y - 12, WOOD[3], 3);
+      p.line(hand.right - 2, hand.y - 5, hand.right + 5, hand.y - 2, WOOD[1], 2);
+    });
+    fist(hand.right);
+  },
+  cane({ hand, gear, fist }) {
+    gear((p) => {
+      p.rect(hand.right + 1, hand.y - 3, 2, FRAME.footY - hand.y + 2, WOOD[2]);
+      p.rect(hand.right - 2, hand.y - 5, 5, 2, WOOD[3]);
+    }, INK, 0.3);
+    fist(hand.right);
+  },
+  oar({ hand, gear, fist }) {
+    gear((p) => {
+      p.rect(hand.right + 2, hand.y - 27, 2, FRAME.footY - hand.y + 26, WOOD[2]);
+      p.shape([[hand.right - 1, hand.y - 38], [hand.right + 7, hand.y - 38], [hand.right + 6, hand.y - 23], [hand.right, hand.y - 23]], WOOD);
+    }, INK, 0.3);
+    fist(hand.right + 2);
+  },
+  letter({ hand, gear, fist }) {
+    gear((p) => {
+      p.rect(hand.right - 1, hand.y - 8, 13, 9, 0xf6efdc);
+      p.line(hand.right - 1, hand.y - 8, hand.right + 5, hand.y - 3, 0xc9b890);
+      p.line(hand.right + 11, hand.y - 8, hand.right + 5, hand.y - 3, 0xc9b890);
+      p.rect(hand.right + 4, hand.y - 4, 3, 3, 0xd1394f);
+    });
+    fist(hand.right);
   },
   daggers({ hand, gear, fist }) {
     for (const [hx, side] of [[hand.left, -1], [hand.right, 1]]) {

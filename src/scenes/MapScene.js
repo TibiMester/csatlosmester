@@ -20,7 +20,7 @@ import { introPages } from '../story/intro.js';
 import { Controls } from '../ui/Controls.js';
 import { Minimap } from '../ui/Minimap.js';
 import { createChest, createDoor, createGround, createPickup, createPortal, createScenery, createLantern, fadeTrees, createMoonfire, createSpot, createWall } from '../ui/mapArt.js';
-import { HERO_LOOK, animateFigure, createButton, createFigure, createLabel } from '../ui/widgets.js';
+import { HERO_LOOK, animateFigure, createButton, createFigure, createIcon, createLabel } from '../ui/widgets.js';
 
 const HERO_SPEED = 170; // képernyőpont másodpercenként
 const REACH = 1.5; // ennyi mezőről lehet toborozni vagy harcot kezdeni
@@ -339,7 +339,7 @@ export class MapScene extends Phaser.Scene {
       return { ...item, figure };
     };
     this.chestFigures = chestsOn(this.state, this.state.map).map((chest) => put(chest, createChest(this)));
-    this.pickupFigures = pickupsOn(this.state, this.state.map).map((pickup) => put(pickup, createPickup(this)));
+    this.pickupFigures = pickupsOn(this.state, this.state.map).map((pickup) => put(pickup, createPickup(this, pickup.name)));
     this.spotFigures = spotsOn(this.state, this.state.map).map((spot) => put(spot, spot.flame ? createMoonfire(this).setScale(2) : createSpot(this)));
     this.lanternFigures = lanternsOn(this.state, this.state.map).map((lantern) => put(lantern, createLantern(this, lantern.isLit)));
     this.wallFigures = (isWallStanding(this.state) ? this.map.walls : []).map((wall) => put(wall, createWall(this)));
@@ -351,13 +351,14 @@ export class MapScene extends Phaser.Scene {
     this.teamLabel.setText(`Csatlósok: ${team.length > NAMES_SHOWN ? team.length : names || 'még nincs'}`);
   }
 
-  // Felkiáltójel jelzi, ha a szereplőnek új mondanivalója van, zsák a boltosokat.
+  // Felkiáltójel jelzi, ha a szereplőnek új mondanivalója van, arany a boltosokat.
   createNpc(characterId) {
     const { look } = characters[characterId];
-    const figure = createFigure(this, look);
-    const isShop = Boolean(shops[characterId]);
-    if (isShop || dialogueOf(this.state, characterId).hasNews) {
-      figure.add(this.add.text(0, -(look.height ?? 44) - 16, isShop ? '💰' : '!', { fontFamily: 'sans-serif', fontSize: '30px', fontStyle: 'bold', color: '#ffd166', stroke: '#1b1f2a', strokeThickness: 6 }).setOrigin(0.5));
+    const figure = look.isVoice ? this.add.container(0, 0) : createFigure(this, look);
+    const y = -look.height - 16;
+    if (shops[characterId]) figure.add(createIcon(this, 'coin').setPosition(0, y));
+    else if (dialogueOf(this.state, characterId).hasNews) {
+      figure.add(this.add.text(0, y, '!', { fontFamily: 'sans-serif', fontSize: '30px', fontStyle: 'bold', color: '#ffd166', stroke: '#1b1f2a', strokeThickness: 6 }).setOrigin(0.5));
     }
     return figure;
   }

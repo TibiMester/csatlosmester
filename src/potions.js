@@ -3,7 +3,6 @@
 export const potions = {
   shieldBrew: {
     name: 'Pajzsital',
-    icon: '🧪',
     price: 25,
     text: 'Mindenki 40 pontos pajzzsal kezd.',
     apply(fighter) {
@@ -12,7 +11,6 @@ export const potions = {
   },
   rageBrew: {
     name: 'Dühital',
-    icon: '🌶️',
     price: 30,
     text: 'Mindenki 20%-kal nagyobbat üt.',
     apply(fighter) {
@@ -21,7 +19,6 @@ export const potions = {
   },
   healingTea: {
     name: 'Gyógytea',
-    icon: '🍵',
     price: 25,
     text: 'Mindenki másodpercenként az életereje 1,5%-át gyógyítja.',
     apply(fighter) {
@@ -30,7 +27,6 @@ export const potions = {
   },
   mistBrew: {
     name: 'Ködital',
-    icon: '🌀',
     price: 30,
     text: 'Az első 2 találat mindenki mellett elsuhan.',
     apply(fighter) {

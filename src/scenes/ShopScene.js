@@ -5,7 +5,7 @@ import { SLOTS, items } from '../items.js';
 import { potions } from '../potions.js';
 import { buy, goodsOf, sell, sellPrice, sellable, shops } from '../shops.js';
 import { characters } from '../story/characters.js';
-import { createButton, createLabel } from '../ui/widgets.js';
+import { createButton, createIcon, createLabel } from '../ui/widgets.js';
 
 const WIDTH = 360;
 const HEADER = 50;
@@ -84,16 +84,15 @@ export class ShopScene extends Phaser.Scene {
       ...this.drawTab(WIDTH / 2, 'Eladás', true),
     ]);
     if (wares.length === 0) view.add(this.text(WIDTH / 2, TOP + 40, 'Nincs eladható tárgyad.', 15, '#9aa3b5'));
-    wares.forEach(({ type, id, price }, i) => {
+    wares.forEach(({ id, price }, i) => {
       const x = (i % GRID.cols) * GRID.cellW;
       const y = TOP + Math.floor(i / GRID.cols) * GRID.cellH;
-      const { icon } = type === 'item' ? items[id] : potions[id];
       const canPay = this.isSelling || price <= this.state.gold;
       view.add([
         this.cell(x, y, GRID.cellW, GRID.cellH, i === this.index, () => {
           this.index = i;
         }),
-        this.text(x + GRID.cellW / 2, y + 26, icon, 24),
+        createIcon(this, id).setPosition(x + GRID.cellW / 2, y + 26),
         this.text(x + GRID.cellW / 2, y + 53, price, 13, canPay ? '#ffd166' : '#ff8c8c'),
       ]);
       if (this.isSelling && ownerOf(this.state, id)) view.add(this.add.circle(x + GRID.cellW - 9, y + 9, 4, COLORS.worn));

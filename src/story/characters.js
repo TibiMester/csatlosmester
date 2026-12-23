@@ -1,50 +1,52 @@
-import { races } from '../battle/races.js';
+import { BEINGS } from '../art/beings.js';
 import { enemies } from '../enemies.js';
 import { getCreature } from '../gameState.js';
 
-const ORC = races.orc.color;
-const DWARF = races.dwarf.color;
-const FOREST = races.forest.color;
+// Egy szereplő kinézete: a ruhája az art/styles.js-ben van, id szerint.
+const HEIGHTS = { human: 50, orc: 56, forest: 56, dwarf: 46, night: 54 };
+const person = (race, id, more) => ({ height: HEIGHTS[race], art: { race, role: 'villager', id }, ...more });
+// isVoice: a térképen nem látszik, csak a hangja hallatszik.
+const being = (kind, more) => ({ height: BEINGS[kind].height, art: { kind }, ...more });
 
 // A párbeszédek szereplői. A helyük a térképen van (npc objektum).
 export const characters = {
   hero: { name: 'Te', look: { art: { race: 'human', role: 'hero' } } },
-  orso: { name: 'Orsó, a várnagy', look: { body: 0x8a8fae, head: 0xf2e3c9, scale: 1 } },
-  bogra: { name: 'Bogra, a Rőtagyar törzs feje', look: { body: 0xa8322a, head: ORC, scale: 1.3 } },
-  urg: { name: 'Urg, a Kormosköl törzs feje', look: { body: 0x33343c, head: ORC, scale: 1.35 } },
-  vida: { name: 'Vida, a vadász', look: { body: 0x5a7a3a, head: 0xe8b98a } },
-  borbala: { name: 'Borbála, bányamester', look: { body: 0x4b5f8a, head: DWARF, scale: 0.95 } },
-  kopogi: { name: 'Kopogi', look: { body: 0xa06a8c, head: DWARF, scale: 0.8 } },
-  wallVoice: { name: 'Hang a fal mögül', look: { body: 0x1c1714, head: 0x2b2320, scale: 0.6 } },
-  samu: { name: 'Samu', look: { body: 0xc9a04a, head: DWARF, scale: 0.9 } },
-  parazs: { name: 'Parázs', look: { body: 0xe0702a, head: DWARF, scale: 0.7 } },
-  belyeg: { name: 'Bélyeg, törp postás', look: { body: 0x2f6f8f, head: DWARF, scale: 0.85 } },
-  moha: { name: 'Moha, a fák gondozója', look: { body: 0x6b7a3a, head: FOREST } },
-  osfa: { name: 'Az Ősfa', look: { body: 0x6b4a30, head: 0x7fa650, scale: 1.7, tree: true } },
-  treeStorm: { name: 'Megperzselt fa', look: { body: 0x2f2622, head: 0x5f9a4a, scale: 1.2, tree: true } },
-  treeOwls: { name: 'Üres ágú fa', look: { body: 0x7a5a3c, head: 0x4f8f7a, scale: 1.2, tree: true } },
-  treeYes: { name: 'Virágzó fa', look: { body: 0x7a5a3c, head: 0xd98fb0, scale: 1.2, tree: true } },
-  pitypang: { name: 'Pitypang', look: { body: 0xf2d64b, head: FOREST, scale: 0.7 } },
-  marci: { name: 'Makk Marci', look: { body: 0xc08a4a, head: 0x6b4a2a, scale: 0.55 } },
-  marciTree: { name: 'Marci, a tölgyecske', look: { body: 0x8a6a45, head: 0x8fcf5a, scale: 0.7, tree: true } },
-  rege: { name: 'Rege, a ködőrző', look: { body: 0x47407a, head: races.night.color, scale: 1.05 } },
-  fako: { name: 'Fakó, a révész', look: { body: 0x59616e, head: races.night.color, scale: 1.15 } },
-  konder: { name: 'Kondér, álomszakács', look: { body: 0xe8e4d8, head: races.night.color, scale: 0.95 } },
-  mistShade: { name: 'Egy alak a ködben', look: { body: 0x9fb4cc, head: 0xdbe8f5, alpha: 0.6 } },
-  tusi: { name: 'Tüsi, a sündisznó', look: { body: 0x7a5c44, head: 0xc9a07a, scale: 0.5, alpha: 0.75 } },
+  orso: { name: 'Orsó, a várnagy', look: person('human', 'orso') },
+  bogra: { name: 'Bogra, a Rőtagyar törzs feje', look: person('orc', 'bogra', { height: 66 }) },
+  urg: { name: 'Urg, a Kormosköl törzs feje', look: person('orc', 'urg') },
+  vida: { name: 'Vida, a vadász', look: person('human', 'vida', { height: 56 }) },
+  borbala: { name: 'Borbála, bányamester', look: person('dwarf', 'borbala') },
+  kopogi: { name: 'Kopogi', look: person('dwarf', 'kopogi') },
+  wallVoice: { name: 'Hang a fal mögül', look: being('crack', { isVoice: true }) },
+  samu: { name: 'Samu', look: person('dwarf', 'samu') },
+  parazs: { name: 'Parázs', look: person('dwarf', 'parazs', { height: 42 }) },
+  belyeg: { name: 'Bélyeg, törp postás', look: person('dwarf', 'belyeg') },
+  moha: { name: 'Moha, a fák gondozója', look: person('forest', 'moha') },
+  osfa: { name: 'Az Ősfa', look: being('osfa') },
+  treeStorm: { name: 'Megperzselt fa', look: being('treeStorm') },
+  treeOwls: { name: 'Üres ágú fa', look: being('treeOwls') },
+  treeYes: { name: 'Virágzó fa', look: being('treeYes') },
+  pitypang: { name: 'Pitypang', look: person('forest', 'pitypang', { height: 48 }) },
+  marci: { name: 'Makk Marci', look: being('marci') },
+  marciTree: { name: 'Marci, a tölgyecske', look: being('marciTree') },
+  rege: { name: 'Rege, a ködőrző', look: person('night', 'rege') },
+  fako: { name: 'Fakó, a révész', look: person('night', 'fako', { height: 60 }) },
+  konder: { name: 'Kondér, álomszakács', look: person('night', 'konder', { height: 60 }) },
+  mistShade: { name: 'Egy alak a ködben', look: person('human', 'mistShade', { alpha: 0.6 }) },
+  tusi: { name: 'Tüsi, a sündisznó', look: being('tusi', { alpha: 0.8 }) },
   morvanLord: { name: 'Morvan, az Árnyúr', look: enemies.morvan.look },
-  morvanMan: { name: 'Morvan', look: { body: 0x3b3f63, head: 0xffd9b3, scale: 1.1 } },
-  mirrorVoice: { name: 'Hang a tükörből', look: { body: 0x3a1a22, head: 0x8f86ad, alpha: 0.7 } },
-  morvan: { name: 'Morvan levele', look: { body: 0x3a2a55, head: 0xf2e3c9, scale: 1.2 } },
+  morvanMan: { name: 'Morvan', look: person('human', 'morvanMan') },
+  mirrorVoice: { name: 'Hang a tükörből', look: { art: { race: 'human', role: 'hero', isShade: true }, alpha: 0.8 } },
+  morvan: { name: 'Morvan levele', look: being('letter') },
 
   // Boltosok (shops.js).
-  pitykes: { name: 'Pitykés, vándorkereskedő', look: { body: 0x3f8f8a, head: 0xffd9b3 } },
-  vasfog: { name: 'Vasfog, ork kovács', look: { body: 0x4a4038, head: ORC, scale: 1.3 } },
-  ulloke: { name: 'Üllőke, törp páncélműves', look: { body: 0x7d8796, head: DWARF, scale: 0.85 } },
-  zsofi: { name: 'Zsófi néni, füvesasszony', look: { body: 0x4f8f4a, head: FOREST, scale: 0.9 } },
-  nema: { name: 'Néma, ködárus', look: { body: 0x2c3160, head: races.night.color, scale: 1.1 } },
+  pitykes: { name: 'Pitykés, vándorkereskedő', look: person('human', 'pitykes') },
+  vasfog: { name: 'Vasfog, ork kovács', look: person('orc', 'vasfog') },
+  ulloke: { name: 'Üllőke, törp páncélműves', look: person('dwarf', 'ulloke') },
+  zsofi: { name: 'Zsófi néni, füvesasszony', look: person('forest', 'zsofi') },
+  nema: { name: 'Néma, ködárus', look: person('night', 'nema') },
 
-  csimbok: { name: 'Csimbók', look: { body: 0xc98f3a, head: ORC, scale: 0.7 } },
+  csimbok: { name: 'Csimbók', look: person('orc', 'csimbok', { height: 48 }) },
 };
 
 const FALLEN = 'fallen:'; // így szólal meg egy elesett csatlós: fallen:grum

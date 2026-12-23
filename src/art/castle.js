@@ -8,6 +8,7 @@ export const VARIANTS = 4; // ennyiféle változat készül egy csempéből
 // A két vár színei. top: a falak tetejének két árnyalata és a fugája.
 const THEMES = {
   light: { stone: shades(0x8a8ba6), joint: 0x55566f, wall: shades(0x6d6f8c), top: [0x565873, 0x676a88, 0x474962], carpet: shades(0xa8324c), trim: shades(0xe8b14a) },
+  brick: { wall: shades(0x967757), top: [0x7a6048, 0x8a6c4e, 0x54402e] }, // a befalazott járat (things.js)
   dark: { stone: shades(0x544d6e), joint: 0x2a2440, wall: shades(0x3c3258), top: [0x2a2342, 0x342b50, 0x1f1934], carpet: shades(0x5a2068), trim: shades(0xa99ad0) },
 };
 const CARPET = THEMES.light.carpet;

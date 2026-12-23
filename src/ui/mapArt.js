@@ -7,6 +7,7 @@ import {
   FIRE_FRAMES, PORTAL_FRAMES, drawBones, drawBrazier, drawCampfire, drawCrystal, drawFlowers, drawGate, drawMushroom, drawPortalArch, drawTent, drawTree, drawTunnel,
 } from '../art/props.js';
 import { addPixels } from '../art/textures.js';
+import { MOONFIRE_FRAMES, drawBrickWall, drawChest, drawDoorBlock, drawMoonLantern, drawMoonfire, drawPickup } from '../art/things.js';
 
 // A térkép rajza az art/ mappa képeiből. A talaj egyetlen nagy kép, a
 // kiemelkedő dolgok (falak, fák) külön képek, hogy a hős mögéjük és eléjük is
@@ -206,23 +207,23 @@ function forEachTile(tiles, callback) {
   tiles.forEach((line, row) => line.forEach((tile, col) => tile && callback(tile, col, row)));
 }
 
-// Láda arany verettel. A (0, 0) pont az alja.
-export function createChest(scene) {
-  return scene.add.container(0, 0, [
-    scene.add.ellipse(0, 0, 40, 18, 0x000000, 0.35),
-    scene.add.rectangle(0, -10, 32, 20, 0x7a4a26).setStrokeStyle(2, 0x3d2413),
-    scene.add.rectangle(0, -21, 34, 9, 0x9a6233).setStrokeStyle(2, 0x3d2413),
-    scene.add.rectangle(0, -14, 8, 9, 0xffd166),
-  ]);
+// Egy tárgy a térképen. A (0, 0) pont a talpa, a kép aljától TILE_H / 2 magasan.
+// parts: ami alatta van (árnyék, fény).
+function createThing(scene, image, ...parts) {
+  image.setOrigin(0.5, 1).setY(TILE_H / 2);
+  return scene.add.container(0, 0, [...parts, image]);
 }
 
-// Fakatona, amit fel lehet venni.
-export function createPickup(scene) {
-  return scene.add.container(0, 0, [
-    scene.add.ellipse(0, 0, 24, 11, 0xffd166, 0.5),
-    scene.add.rectangle(0, -9, 8, 14, 0xb5793f),
-    scene.add.circle(0, -20, 5, 0xe0a868),
-  ]);
+const shadowOf = (scene, width) => scene.add.ellipse(0, 0, width, width * 0.45, 0x000000, 0.35);
+const glowOf = (scene, y, color) => createGlow(scene, 0, y, color, 0);
+
+export function createChest(scene) {
+  return createThing(scene, scene.add.image(0, 0, picture(scene, 'chest', () => [drawChest()])), shadowOf(scene, 46));
+}
+
+// Felvehető dolog. kind: a neve a térképen.
+export function createPickup(scene, kind) {
+  return createThing(scene, scene.add.image(0, 0, picture(scene, `pickup-${kind}`, () => [drawPickup(kind)])), glowOf(scene, -8, 0xffd166));
 }
 
 // Elérendő hely: lüktető fénykör.
@@ -232,48 +233,31 @@ export function createSpot(scene) {
   return scene.add.container(0, 0, [ring]);
 }
 
-// Holdlámpás: kialudva szürke, meggyújtva kéken ragyog.
 export function createLantern(scene, isLit) {
-  const parts = [
-    scene.add.ellipse(0, 0, 24, 12, 0x000000, 0.35),
-    scene.add.rectangle(0, -18, 5, 36, 0x3a3f55),
-    scene.add.rectangle(0, -42, 16, 18, isLit ? 0xbfe6ff : 0x565c70).setStrokeStyle(2, 0x3a3f55),
-  ];
-  if (isLit) parts.unshift(scene.add.circle(0, -42, 30, 0x9fd8ff, 0.25));
-  return scene.add.container(0, 0, parts);
+  const image = scene.add.image(0, 0, picture(scene, `lantern-${isLit}`, () => [drawMoonLantern(isLit)]));
+  return createThing(scene, image, shadowOf(scene, 26), ...(isLit ? [glowOf(scene, -43, 0x9fd8ff)] : []));
 }
 
 // Holdtűz, és a hős kezében vitt láng.
 export function createMoonfire(scene) {
-  const flame = scene.add.triangle(0, -14, 0, 28, 10, 0, 20, 28, 0x9fd8ff);
-  scene.tweens.add({ targets: flame, scaleY: 0.75, duration: 300, yoyo: true, repeat: -1 });
-  return scene.add.container(0, 0, [flame, scene.add.circle(0, -7, 5, 0xffffff, 0.8)]);
+  const flame = playMoving(scene, 0, 0, movingPicture(scene, 'moonfire', MOONFIRE_FRAMES, 8, drawMoonfire), 0);
+  return createThing(scene, flame, glowOf(scene, -10, 0x6fb8ff));
 }
 
-// Téglafal a befalazott járat előtt.
+// Téglafal a két mező széles befalazott járatban. A (0, 0) pont a két mező
+// közös élének felső vége.
 export function createWall(scene) {
-  const wall = scene.add.container(0, 0, [scene.add.rectangle(0, -20, 84, 56, 0x5a4a3c)]);
-  for (let row = 0; row < 5; row++) {
-    for (let i = 0; i < 4; i++) wall.add(scene.add.rectangle(-31 + i * 20 + (row % 2) * 4, -41 + row * 11, 17, 8, i % 2 ? 0xa98a68 : 0x967757));
-  }
-  return wall;
+  const key = picture(scene, 'brickWall', () => [drawBrickWall()]);
+  const block = (x, y) => scene.add.image(x, y + TILE_H / 2, key).setOrigin(0.5, 1);
+  return scene.add.container(0, 0, [block(-TILE_W / 2, 0), block(0, TILE_H / 2)]);
 }
 
 const PORTAL_COLORS = { orc: 0x8fbf4a, dwarf: 0xe08a52, forest: 0xffe9a8, night: 0xb79cff, shadow: 0xb14dff };
 
 // Zárt ajtó egy mezője, a nép színével ragyogó pecséttel.
-export function createDoor(scene, race) {
-  const color = PORTAL_COLORS[race ?? 'shadow'];
-  const w = TILE_W / 2;
-  const h = TILE_H / 2;
-  const height = 46;
-  const side = (points, fill) => scene.add.polygon(0, 0, points, fill).setOrigin(0);
-  return scene.add.container(0, 0, [
-    side([-w, -height, 0, h - height, 0, h, -w, 0], 0x1c1430),
-    side([w, -height, 0, h - height, 0, h, w, 0], 0x130d22),
-    side([0, -h - height, w, -height, 0, h - height, -w, -height], color),
-    scene.add.circle(-w / 2, -height / 2 + h / 2, 7, color),
-  ]);
+export function createDoor(scene, race = 'shadow') {
+  const color = PORTAL_COLORS[race];
+  return createThing(scene, scene.add.image(0, 0, picture(scene, `door-${race}`, () => [drawDoorBlock(color)])));
 }
 
 // Átjáró. A portál a cél színével ragyog, az alagút sötét lyuk. Visszaadja a
