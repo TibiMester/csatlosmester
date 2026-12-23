@@ -1,6 +1,7 @@
 import { races } from './battle/races.js';
 import { creatures, describeCreature } from './creatures.js';
 import { enemyGroups } from './enemies.js';
+import { levelOf } from './levels.js';
 import { startMap } from './maps/startMap.js';
 import { isWalkable } from './movement.js';
 
@@ -18,6 +19,7 @@ export function createGameState() {
     defeated: [], // a legyőzött ellenséges csapatok
     fledAt: {}, // melyik lény mikor (playTime) menekült el
     races: {}, // melyik csatlósnak mi a faja ebben a játékban
+    xp: {}, // a csatlósok tapasztalati pontjai
     wild: [], // a térképen várakozó csatlósok: { id, col, row }
     formation: [], // a legutóbbi felállás: { id, col, row }
   };
@@ -31,7 +33,7 @@ export function completeState(state, heroPos, random = Math.random) {
 }
 
 export function getCreature(state, id) {
-  return describeCreature(id, state.races[id]);
+  return describeCreature(id, state.races[id], state.xp[id]);
 }
 
 // Véletlenül oszt, de minden fajból nagyjából ugyanannyi lesz.
@@ -91,12 +93,23 @@ function removeWild(state, id) {
   state.wild = state.wild.filter((other) => other.id !== id);
 }
 
-// Csata vége: az elesettek végleg elvesznek, a legyőzött csapat eltűnik.
+// Csata vége: az elesettek végleg elvesznek, a legyőzött csapat eltűnik, a
+// túlélők fejlődnek. Visszaadja, mennyi TP járt fejenként, és ki lépett szintet.
 export function finishBattle(state, { groupId, won, fallen, formation }) {
   state.team = state.team.filter((id) => !fallen.includes(id));
   state.formation = formation.filter(({ id }) => !fallen.includes(id));
   state.dead.push(...fallen);
-  if (won) state.defeated.push(groupId);
+  if (!won) return { xp: 0, levelUps: [] };
+
+  state.defeated.push(groupId);
+  const { xp } = enemyGroups[groupId];
+  const levelUps = [];
+  for (const { id } of state.formation) {
+    const before = state.xp[id] ?? 0;
+    state.xp[id] = before + xp;
+    if (levelOf(before + xp) > levelOf(before)) levelUps.push({ id, level: levelOf(before + xp) });
+  }
+  return { xp, levelUps };
 }
 
 // Teljesült-e a visszatérés feltétele? Új feltétel (például egy küldetés

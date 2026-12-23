@@ -4,7 +4,7 @@
 //   1. növeld a SAVE_VERSION értékét,
 //   2. írj egy átalakítást a MIGRATIONS listába a régi verziószám alá,
 //   3. próbáld ki egy régi mentéssel.
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 const KEY = 'csatlosmester-mentes';
 const BACKUP_KEY = 'csatlosmester-hibas-mentes';
@@ -23,6 +23,8 @@ const MIGRATIONS = {
       formation: [],
     },
   }),
+  // 3: tapasztalati pontok, mindenki az 1. szintről indul.
+  2: ({ state, heroPos }) => ({ heroPos, state: { ...state, xp: {} } }),
 };
 
 // data: { state, heroPos }. Igazat ad vissza, ha sikerült menteni.

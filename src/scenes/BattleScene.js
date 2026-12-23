@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { abilities } from '../battle/abilities.js';
+import { abilities, chargeNeeded } from '../battle/abilities.js';
 import {
   COLS, PLAYER_ROW, ROWS, createBattle, createFighter, isCharged, isPlayerCell, stepBattle,
 } from '../battle/battle.js';
@@ -30,7 +30,8 @@ export class BattleScene extends Phaser.Scene {
     this.groupId = groupId;
     this.members = new Map(members.map((member) => [member.id, member]));
     this.formation = startFormation(members, formation);
-    this.onResult = onResult; // azonnal szól a térképnek, hogy menthesse az eredményt
+    // Azonnal szól a térképnek, hogy menthesse az eredményt. Visszaadja a fejlődést.
+    this.onResult = onResult;
     this.phase = 'placing'; // placing -> fighting -> over
     this.dragged = null;
   }
@@ -47,7 +48,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.benchGraphics = this.drawBench();
     this.lifeBars = this.add.graphics();
-    this.arena = this.add.container(0, 0, [this.drawBoard(), this.benchGraphics, this.figures, this.lifeBars]).setDepth(-1);
+    this.arena = this.add.container(0, 0, [this.drawBoard(), this.benchGraphics, this.figures, this.lifeBars, ...this.levelTexts]).setDepth(-1);
 
     this.banner = createLabel(this, `${name}: húzd a helyükre a csatlósaidat!\nAki a harcban elesik, végleg meghal.`, 18);
     this.raceLabels = [];
@@ -78,7 +79,16 @@ export class BattleScene extends Phaser.Scene {
       fighter.slot = place ? null : nextSlot++;
       return this.addView(fighter, look);
     });
+    this.levelTexts = this.players.map((fighter) => this.createLevelText(fighter));
     this.benchRows = Math.max(1, Math.ceil(this.players.length / BENCH.cols));
+  }
+
+  // A csatlós szintje egy kis szám az életcsíkja mellett.
+  createLevelText(fighter) {
+    const style = { fontFamily: 'sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#ffffff', stroke: '#1b1f2a', strokeThickness: 4 };
+    const text = this.add.text(0, 0, this.members.get(fighter.id).level, style).setOrigin(0.5);
+    this.views.get(fighter).levelText = text;
+    return text;
   }
 
   addView(fighter, look) {
@@ -160,9 +170,10 @@ export class BattleScene extends Phaser.Scene {
     const fighter = this.playerAt(this.placeAt(pointer));
     if (!fighter) return;
     this.dragged = { fighter, pointerId: pointer.id };
-    const { name, kind } = this.members.get(fighter.id);
+    const { name, kind, level, xp, nextXp } = this.members.get(fighter.id);
+    const progress = nextXp ? `${xp}/${nextXp} TP` : 'a legmagasabb';
     const ability = abilities[fighter.ability];
-    this.banner.setText(`${name} (${kind})\n${ability.name}: ${ability.charge} ütés után ${ability.text}`);
+    this.banner.setText(`${name} (${kind})\n${level}. szint (${progress})\n${ability.name}: ${chargeNeeded(fighter)} ütés után ${ability.text}`);
     this.drag(pointer);
   }
 
@@ -322,16 +333,33 @@ export class BattleScene extends Phaser.Scene {
   finish(won) {
     this.phase = 'over';
     const fallen = this.placed.filter((fighter) => !isAlive(fighter)).map(({ id }) => id);
-    this.onResult({ won, fallen, formation: this.formation });
+    const { xp, levelUps } = this.onResult({ won, fallen, formation: this.formation });
     const names = fallen.map((id) => this.members.get(id).name).join(', ');
     if (!won) this.banner.setText('Vereség. Mindenki elesett, aki harcolt.');
-    else this.banner.setText(`Győzelem!\n${names ? `Elesett: ${names}.` : 'Mindenki túlélte!'}`);
+    else {
+      const raised = levelUps.map(({ id, level }) => `${this.members.get(id).name} (${level}.)`).join(', ');
+      const lines = [
+        `Győzelem! Minden túlélő +${xp} TP`,
+        names ? `Elesett: ${names}.` : 'Mindenki túlélte!',
+        raised && `Szintet lépett: ${raised}`,
+      ];
+      this.banner.setText(lines.filter(Boolean).join('\n'));
+      for (const levelUp of levelUps) this.showLevelUp(levelUp);
+    }
 
     // Kis szünet, hogy a kapkodó ujj ne nyomja meg véletlenül a gombot.
     this.time.delayedCall(900, () => {
       this.buttons = [createButton(this, 'Tovább', () => this.leave({ won }))];
       this.layout();
     });
+  }
+
+  showLevelUp({ id, level }) {
+    const fighter = this.placed.find((f) => f.id === id);
+    const { x, y } = this.position(fighter);
+    this.views.get(fighter).levelText.setText(level);
+    ring(this, x, y - 25, 40, 0xffd166);
+    floatText(this, Math.max(-110, Math.min(110, x)), y - 70, 'Szintlépés!', '#ffd166');
   }
 
   leave(result) {
@@ -352,7 +380,7 @@ export class BattleScene extends Phaser.Scene {
   placeFigures() {
     const g = this.lifeBars.clear();
     for (const fighter of [...this.enemies, ...this.players]) {
-      const { figure, look, height, lunge } = this.views.get(fighter);
+      const { figure, look, height, lunge, levelText } = this.views.get(fighter);
       const isDragged = this.dragged?.fighter === fighter;
       const onBench = fighter.side === 'player' && fighter.slot !== null;
       const small = onBench && !isDragged;
@@ -362,6 +390,10 @@ export class BattleScene extends Phaser.Scene {
       if (isDragged) ({ x, y } = this.dragged);
       figure.setPosition(x + lunge.x, y + lunge.y).setScale(small ? look.scale * BENCH.scale : look.scale);
       if (!onBench && isAlive(fighter)) this.drawBars(g, fighter, x, y - height);
+      if (levelText) {
+        levelText.setPosition(small ? x + 15 : x - 28, small ? y - 4 : y - height - 11);
+        levelText.setVisible(isAlive(fighter) && (!onBench || this.phase === 'placing'));
+      }
     }
     this.figures.sort('y'); // aki lejjebb áll, az van elöl
   }
@@ -374,7 +406,7 @@ export class BattleScene extends Phaser.Scene {
     g.fillStyle(side === 'player' ? 0x7ee081 : 0xe5534b).fillRect(x - 20, y - 14, 40 * (life / maxLife), 5);
     if (!ability) return;
 
-    const count = abilities[ability].charge;
+    const count = chargeNeeded(fighter);
     const bright = isCharged(fighter) && Math.floor(this.time.now / 120) % 2 === 0; // ha megtelt, villog
     for (let i = 0; i < count; i++) {
       const dotX = x + (i - (count - 1) / 2) * 10;

@@ -29,13 +29,15 @@ export const enemies = {
 
 // Ellenséges csapatok a térképen.
 // spot: hol állnak. leader: ki látszik belőlük a térképen. level és advised:
-// a nehézség és az ajánlott létszám, ezt a játékos harc előtt látja.
+// a nehézség és az ajánlott létszám, ezt a játékos harc előtt látja. xp: ennyi
+// tapasztalati pontot kap érte minden túlélő harcos.
 // fighters: ki hol kezd a csatatéren (felső négy sor: 0-3).
 export const enemyGroups = {
   strays: {
     name: 'Kóbor árnyak',
     level: 'könnyű',
     advised: 2,
+    xp: 1,
     leader: 'whelp',
     spot: { col: 9.5, row: 13.5 },
     fighters: [
@@ -47,6 +49,7 @@ export const enemyGroups = {
     name: 'Árnyjárőr',
     level: 'közepes',
     advised: 3,
+    xp: 2,
     leader: 'shadow',
     spot: { col: 15.5, row: 9.5 },
     fighters: [
@@ -60,6 +63,7 @@ export const enemyGroups = {
     name: 'Íjászles',
     level: 'közepes',
     advised: 4,
+    xp: 3,
     leader: 'shadowArcher',
     spot: { col: 3.5, row: 8.5 },
     fighters: [
@@ -75,6 +79,7 @@ export const enemyGroups = {
     name: 'Árnyfalka',
     level: 'nehéz',
     advised: 5,
+    xp: 4,
     leader: 'hound',
     spot: { col: 10.5, row: 1.5 },
     fighters: [0, 1, 2, 3, 4, 5].map((col) => ({ enemy: 'hound', col, row: 2 + (col % 2) })),
@@ -83,6 +88,7 @@ export const enemyGroups = {
     name: 'Árnyúr',
     level: 'nagyon nehéz',
     advised: 5,
+    xp: 5,
     leader: 'lord',
     spot: { col: 17.5, row: 14.5 },
     fighters: [

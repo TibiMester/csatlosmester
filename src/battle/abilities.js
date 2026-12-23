@@ -1,7 +1,7 @@
 import { alliesOf, distance, enemiesOf, hurt, isFree } from './fighters.js';
 
 // A kasztok passzív képességei. Minden ütés tölti a jelzőt. Ha megtelt
-// (charge ütés után), a következő ütés helyett a képesség jön.
+// (charge ütés után, magas szinten hamarabb), a következő ütés helyett a képesség jön.
 // use: visszaadja, kiket ért a képesség. Ha null, most nincs értelme
 // használni: a harcos sima ütéssel folytatja, a jelző töltve marad.
 // atOnce: nem kell hozzá ellenfél a közelben.
@@ -14,7 +14,7 @@ export const abilities = {
     shield: 70,
     use(state, fighter) {
       const covered = alliesOf(state, fighter).filter((ally) => distance(fighter, ally) <= 1);
-      for (const ally of covered) ally.shield = Math.max(ally.shield, this.shield);
+      for (const ally of covered) ally.shield = Math.max(ally.shield, this.shield * fighter.abilityPower);
       return covered;
     },
   },
@@ -27,7 +27,7 @@ export const abilities = {
     power: 1.5,
     use(state, fighter, target, events) {
       const hit = enemiesOf(state, fighter).filter((enemy) => distance(fighter, enemy) <= 1);
-      for (const enemy of hit) hurt(enemy, fighter.damage * this.power, events);
+      for (const enemy of hit) hurt(enemy, fighter.damage * this.power * fighter.abilityPower, events);
       return hit;
     },
   },
@@ -40,7 +40,7 @@ export const abilities = {
     power: 2,
     use(state, fighter, target, events) {
       const hit = enemiesOf(state, fighter).filter((enemy) => isOnLine(fighter, target, enemy));
-      for (const enemy of hit) hurt(enemy, fighter.damage * this.power, events);
+      for (const enemy of hit) hurt(enemy, fighter.damage * this.power * fighter.abilityPower, events);
       return hit;
     },
   },
@@ -53,12 +53,13 @@ export const abilities = {
     life: 45,
     atOnce: true,
     use(state, fighter) {
+      const amount = this.life * fighter.abilityPower;
       const missing = (ally) => ally.maxLife - ally.life;
       const ratio = (ally) => ally.life / ally.maxLife;
-      const wounded = alliesOf(state, fighter).filter((ally) => missing(ally) >= this.life);
+      const wounded = alliesOf(state, fighter).filter((ally) => missing(ally) >= amount);
       if (wounded.length === 0) return null; // kis karcolásra nem pazarolja el
       const ally = wounded.reduce((worst, other) => (ratio(other) < ratio(worst) ? other : worst));
-      ally.life += this.life;
+      ally.life += amount;
       return [ally];
     },
   },
@@ -77,11 +78,16 @@ export const abilities = {
         Object.assign(fighter, cell, { from: cell });
       }
       fighter.target = victim;
-      hurt(victim, fighter.damage * this.power, events);
+      hurt(victim, fighter.damage * this.power * fighter.abilityPower, events);
       return [victim];
     },
   },
 };
+
+// Hány ütés tölti fel a harcos képességét?
+export function chargeNeeded({ ability, chargeBonus }) {
+  return abilities[ability].charge - chargeBonus;
+}
 
 // Az enemy a from és a target közötti egyenesen áll-e (legfeljebb fél mezőre tőle)?
 function isOnLine(from, target, enemy) {

@@ -1,4 +1,5 @@
 import { races } from './battle/races.js';
+import { applyLevel, levelOf, nextLevelXp } from './levels.js';
 import { roles } from './roles.js';
 
 // Az összes toborozható csatlós. A kasztjuk rögzített, a fajuk játékonként
@@ -33,8 +34,9 @@ export const creatures = {
   kosza: { name: 'Kósza', role: 'assassin', tweak: { life: 1.25, damage: 0.9 }, joins: 'Egyedül jártam. Eddig.' },
 };
 
-// Minden, amit a játék egy csatlósról tudni akar, a faját is beleértve.
-export function describeCreature(id, race) {
+// Minden, amit a játék egy csatlósról tudni akar, a faját és a
+// szintjét (xp: a tapasztalati pontjai) is beleértve.
+export function describeCreature(id, race, xp = 0) {
   const { name, role, tweak, joins } = creatures[id];
   const { name: roleName, trial, body, scale, stats, texts, returnWhen } = roles[role];
   const tweaked = Object.fromEntries(Object.entries(tweak).map(([key, factor]) => [key, stats[key] * factor]));
@@ -44,8 +46,11 @@ export function describeCreature(id, race) {
     trial,
     returnWhen,
     kind: `${races[race].name}, ${roleName}`, // például „Törp, tank”
+    level: levelOf(xp),
+    xp,
+    nextXp: nextLevelXp(xp),
     look: { body, head: races[race].color, scale },
-    stats: { ...stats, ...tweaked, race },
+    stats: applyLevel({ ...stats, ...tweaked, race }, levelOf(xp)),
     texts: { ...texts(name), joins: `„${joins}”` },
   };
 }

@@ -175,8 +175,9 @@ export class MapScene extends Phaser.Scene {
     const groupId = this.nearbyGroup.id;
     const members = this.state.team.map((id) => getCreature(this.state, id));
     const onResult = (result) => {
-      finishBattle(this.state, { groupId, ...result });
+      const progress = finishBattle(this.state, { groupId, ...result });
       this.save();
+      return progress;
     };
     this.scene.launch('BattleScene', { groupId, members, formation: this.state.formation, onResult });
     this.scene.sleep();

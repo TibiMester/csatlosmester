@@ -1,4 +1,4 @@
-import { abilities } from './abilities.js';
+import { chargeNeeded } from './abilities.js';
 
 const percent = (value) => `${(value * 100).toLocaleString('hu')}%`;
 
@@ -48,7 +48,7 @@ export const races = {
     text: 'a képességük feltöltve indul',
     format: (value) => (value === Infinity ? 'teljesen' : `${value} pötty`),
     apply(fighter, value) {
-      fighter.charge = Math.min(value, abilities[fighter.ability].charge);
+      fighter.charge = Math.min(value, chargeNeeded(fighter));
     },
   },
 };

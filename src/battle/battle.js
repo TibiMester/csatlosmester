@@ -1,4 +1,4 @@
-import { abilities } from './abilities.js';
+import { abilities, chargeNeeded } from './abilities.js';
 import { distance, enemiesOf, hurt, isAlive } from './fighters.js';
 import { applyRaces } from './races.js';
 
@@ -18,11 +18,14 @@ const STEPS = [
 // stats: life, damage, attackTime (két ütés közötti idő), range (hány mezőre
 // ér el), moveTime (ennyi idő alatt lép egy mezőt), ability (nem kötelező: a
 // képessége neve az abilities.js fájlból), race (nem kötelező: a faja neve a
-// races.js fájlból).
+// races.js fájlból), abilityPower és chargeBonus (nem kötelező: a szintje miatt
+// ennyiszer erősebb, illetve ennyivel kevesebb ütésből tölt a képessége).
 export function createFighter(id, side, stats, { col, row }) {
   return {
     id,
     side, // 'player' vagy 'enemy'
+    abilityPower: 1,
+    chargeBonus: 0,
     ...stats,
     maxLife: stats.life,
     shield: 0,
@@ -80,8 +83,8 @@ function attackTimeOf({ attackTime, life, maxLife, rage }) {
   return life < maxLife / 2 ? attackTime / (1 + rage) : attackTime;
 }
 
-export function isCharged({ ability, charge }) {
-  return Boolean(ability) && charge >= abilities[ability].charge;
+export function isCharged(fighter) {
+  return Boolean(fighter.ability) && fighter.charge >= chargeNeeded(fighter);
 }
 
 // Igazat ad vissza, ha a képesség elsült.
