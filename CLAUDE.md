@@ -24,6 +24,8 @@
 - `npm run build`: közzétehető változat a `dist/` mappába.
 - `npm run preview`: az elkészült build kipróbálása.
 - `src/main.js`: a játék indítása és beállításai. `src/scenes/MapScene.js`: a kalandtérkép.
-- `src/maps/`: térképadatok. `src/iso.js`: átváltás mező és képernyőpont között. `src/movement.js`: mozgás és ütközés (Phaser nélkül is tesztelhető). `src/ui/Joystick.js`: érintéses irányítás.
+- `src/maps/`: térképadatok. `src/iso.js`: átváltás mező és képernyőpont között. `src/movement.js`: mozgás és ütközés (Phaser nélkül is tesztelhető). `src/ui/`: irányítás (`Controls.js`, `Joystick.js`), gombok, feliratok, figurák (`widgets.js`).
+- `src/creatures.js`: a lények adatai. `src/gameState.js`: a játék állása (csapat, elmenekült lények); még nincs elmentve, frissítéskor elveszik.
+- Toborzás („Vállvetve” próba): `src/recruit/defense.js` a szabályok és a nehézség (Phaser nélkül is szimulálható), `src/scenes/RecruitScene.js` a megjelenítés. Az a cél, hogy egy kezdő is többnyire nyerjen, de a lény segítsége nélkül sokkal nehezebb legyen. Kudarcnál a lény a `returnWhen` feltétel teljesüléséig eltűnik, aztán máshol bukkan fel.
 - Irányítás: gépen WASD vagy nyilak, telefonon joystick, amely ott jelenik meg, ahol az ujj a képernyőhöz ér.
 - A `vite.config.js` `base: './'` beállítása a GitHub Pages miatt kell. A betöltött fájlok útvonala ezért legyen relatív, ne `/`-rel kezdődjön.

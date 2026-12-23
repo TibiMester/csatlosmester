@@ -22,7 +22,8 @@ export class Joystick {
     this.knob.setVisible(visible);
   }
 
-  onDown(pointer) {
+  onDown(pointer, touchedObjects) {
+    if (touchedObjects.length > 0) return; // gombot nyomtak, nem irányítanak
     // Amíg egy ujj irányít, a második ujj nem viszi el a joystickot.
     if (!pointer.wasTouch || this.pointer?.isDown) return;
     this.pointer = pointer;
@@ -31,13 +32,18 @@ export class Joystick {
     this.setVisible(true);
   }
 
+  release() {
+    this.pointer = null;
+    this.direction = { x: 0, y: 0 };
+    this.setVisible(false);
+  }
+
   // Képkockánként hívjuk. Az irány hossza 0 (áll) és 1 (teljes sebesség) közötti.
   update() {
     this.direction = { x: 0, y: 0 };
     if (!this.pointer) return;
     if (!this.pointer.isDown) {
-      this.pointer = null;
-      this.setVisible(false);
+      this.release();
       return;
     }
 

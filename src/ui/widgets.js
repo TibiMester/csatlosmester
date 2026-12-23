@@ -1,0 +1,47 @@
+// Közös, egyszerű elemek: feliratok, gombok, figurák.
+const FONT = 'sans-serif';
+const UI_DEPTH = 2000;
+
+export function createLabel(scene, text, size = 18, color = '#ffffff') {
+  return scene.add
+    .text(0, 0, text, { fontFamily: FONT, fontSize: `${size}px`, color, align: 'center', stroke: '#1b1f2a', strokeThickness: 4 })
+    .setOrigin(0.5)
+    .setScrollFactor(0)
+    .setDepth(UI_DEPTH);
+}
+
+// Gomb érintésre, kattintásra vagy az E billentyűre.
+export function createButton(scene, text, onPress) {
+  const hasMouse = !window.matchMedia('(pointer: coarse)').matches;
+  const button = scene.add
+    .text(0, 0, hasMouse ? `${text} (E)` : text, {
+      fontFamily: FONT,
+      fontSize: '22px',
+      color: '#1b1f2a',
+      backgroundColor: '#ffd166',
+      padding: { x: 24, y: 14 },
+    })
+    .setOrigin(0.5)
+    .setScrollFactor(0)
+    .setDepth(UI_DEPTH)
+    .setInteractive({ useHandCursor: true });
+
+  button.on('pointerdown', onPress);
+  scene.input.keyboard.on('keydown-E', (event) => {
+    if (button.active && button.visible && !event.repeat) onPress();
+  });
+  return button;
+}
+
+// Ideiglenes figura: árnyék, test és fej. A (0, 0) pont a talpa.
+export function createFigure(scene, { body, head, scale = 1 }) {
+  return scene.add
+    .container(0, 0, [
+      scene.add.ellipse(0, 0, 26, 13, 0x000000, 0.35),
+      scene.add.rectangle(0, -15, 16, 26, body),
+      scene.add.circle(0, -34, 8, head),
+    ])
+    .setScale(scale);
+}
+
+export const HERO_LOOK = { body: 0xd1495b, head: 0xffd9b3 };

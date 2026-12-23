@@ -1,10 +1,14 @@
 import * as Phaser from 'phaser';
+import { creatures } from '../creatures.js';
+import { createGameState, flee, recruit, returnCreatures, visibleCreatures } from '../gameState.js';
 import { gridToScreen } from '../iso.js';
 import { startMap, TILE } from '../maps/startMap.js';
 import { moveHero } from '../movement.js';
-import { Joystick } from '../ui/Joystick.js';
+import { Controls } from '../ui/Controls.js';
+import { HERO_LOOK, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const HERO_SPEED = 170; // képernyőpont másodpercenként
+const RECRUIT_DISTANCE = 1.5; // ennyi mezőről lehet toborozni
 
 const TILE_COLORS = {
   [TILE.GRASS]: 0x5fa052,
@@ -12,50 +16,101 @@ const TILE_COLORS = {
   [TILE.ROCK]: 0x8a8d93,
 };
 
-// A kalandtérkép: itt sétál a hős.
+// A kalandtérkép: itt sétál a hős, és itt talál csatlósokat.
 export class MapScene extends Phaser.Scene {
   constructor() {
     super('MapScene');
   }
 
   create() {
+    this.state = createGameState();
     this.tiles = startMap.tiles;
     this.drawMap();
 
     this.heroPos = { ...startMap.heroStart };
-    this.hero = this.createHero();
-    this.placeHero();
+    this.hero = createFigure(this, HERO_LOOK);
+    this.placeFigure(this.hero, this.heroPos);
     this.cameras.main.startFollow(this.hero, true);
 
-    this.input.addPointer(1); // két ujjat is figyelünk egyszerre
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT');
-    this.joystick = new Joystick(this);
+    this.controls = new Controls(this);
+    this.teamLabel = createLabel(this, '', 18, '#ffd166');
+    this.message = createLabel(this, '', 18);
+    this.recruitButton = createButton(this, 'Toborzás', () => this.startRecruiting());
+
+    this.creatureFigures = [];
+    this.refreshCreatures();
+    this.updateRecruitButton();
+
+    this.layout();
+    this.scale.on('resize', this.layout, this);
+    this.events.on('wake', (sys, result) => this.onRecruitEnd(result));
+    this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));
   }
 
   update(time, delta) {
-    this.joystick.update();
-    const { x, y } = this.readDirection();
-    if (x === 0 && y === 0) return;
+    const seconds = Math.min(delta, 50) / 1000; // akadozásnál se ugorjon nagyot
+    this.state.playTime += seconds;
 
-    // Akadozásnál se ugorjon nagyot, különben átléphetne egy akadályt.
-    const distance = (HERO_SPEED * Math.min(delta, 50)) / 1000;
-    this.heroPos = moveHero(this.tiles, this.heroPos, x * distance, y * distance);
-    this.placeHero();
+    const { x, y } = this.controls.read();
+    if (x !== 0 || y !== 0) {
+      const distance = HERO_SPEED * seconds;
+      this.heroPos = moveHero(this.tiles, this.heroPos, x * distance, y * distance);
+      this.placeFigure(this.hero, this.heroPos);
+    }
+
+    for (const id of returnCreatures(this.state)) {
+      this.refreshCreatures();
+      this.showMessage(`${creatures[id].name} újra felbukkant valahol a térképen!`);
+    }
+    this.updateRecruitButton();
   }
 
-  // A mozgásnak mindegy, honnan jön az irány: billentyűzetről vagy joystickról.
-  readDirection() {
-    const k = this.keys;
-    const x = Number(k.D.isDown || k.RIGHT.isDown) - Number(k.A.isDown || k.LEFT.isDown);
-    const y = Number(k.S.isDown || k.DOWN.isDown) - Number(k.W.isDown || k.UP.isDown);
-    if (x === 0 && y === 0) return this.joystick.direction;
+  // Újrarajzolja a térképen látható lényeket és a csapat létszámát.
+  refreshCreatures() {
+    for (const { figure } of this.creatureFigures) figure.destroy();
+    this.creatureFigures = visibleCreatures(this.state).map((creature) => {
+      const figure = createFigure(this, creatures[creature.id].look);
+      this.placeFigure(figure, creature);
+      return { ...creature, figure };
+    });
+    this.teamLabel.setText(`Csatlósok: ${this.state.team.length}`);
+  }
 
-    const length = Math.hypot(x, y); // átlósan se legyen gyorsabb
-    return { x: x / length, y: y / length };
+  updateRecruitButton() {
+    const { col, row } = this.heroPos;
+    this.nearby = this.creatureFigures.find((c) => Math.hypot(c.col - col, c.row - row) <= RECRUIT_DISTANCE);
+    this.recruitButton.setVisible(Boolean(this.nearby));
+  }
+
+  startRecruiting() {
+    this.controls.release();
+    this.scene.launch('RecruitScene', { creatureId: this.nearby.id });
+    this.scene.sleep(); // a térkép megáll, amíg a próba tart
+  }
+
+  onRecruitEnd({ creatureId, won }) {
+    const { name } = creatures[creatureId];
+    if (won) recruit(this.state, creatureId);
+    else flee(this.state, creatureId);
+    this.refreshCreatures();
+    this.showMessage(won ? `${name} csatlakozott a csapatodhoz!` : `${name} elrejtőzött.`);
+  }
+
+  showMessage(text) {
+    this.message.setText(text).setAlpha(1);
+    this.tweens.killTweensOf(this.message);
+    this.tweens.add({ targets: this.message, alpha: 0, delay: 3500, duration: 500 });
+  }
+
+  layout() {
+    const { width, height } = this.scale;
+    this.teamLabel.setPosition(width / 2, 28);
+    this.message.setPosition(width / 2, 64).setWordWrapWidth(width - 24);
+    this.recruitButton.setPosition(width / 2, height - 50);
   }
 
   drawMap() {
-    const g = this.add.graphics();
+    const g = this.add.graphics().setDepth(-1);
     this.tiles.forEach((line, row) => {
       line.forEach((tile, col) => {
         const corners = [
@@ -70,17 +125,9 @@ export class MapScene extends Phaser.Scene {
     });
   }
 
-  // Ideiglenes hős: árnyék, test és fej. A (0, 0) pont a talpa.
-  createHero() {
-    return this.add.container(0, 0, [
-      this.add.ellipse(0, 0, 26, 13, 0x000000, 0.35),
-      this.add.rectangle(0, -15, 16, 26, 0xd1495b),
-      this.add.circle(0, -34, 8, 0xffd9b3),
-    ]);
-  }
-
-  placeHero() {
-    const { x, y } = gridToScreen(this.heroPos.col, this.heroPos.row);
-    this.hero.setPosition(x, y);
+  // A figura mélysége a magassága: aki lejjebb áll, az van elöl.
+  placeFigure(figure, { col, row }) {
+    const { x, y } = gridToScreen(col, row);
+    figure.setPosition(x, y).setDepth(y);
   }
 }
