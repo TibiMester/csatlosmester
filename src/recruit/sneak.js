@@ -3,16 +3,18 @@ import { advanceTime, createTrialState, isOver, ramp } from './phases.js';
 
 // A „Lopakodás” próba szabályai, rajzolás nélkül.
 // A hős összeszedi a kulcsokat, közben kerüli az őrök fénycsóváját. Az őröket
-// nem lehet legyőzni. Az utolsó kulccsal a lény kiszabadul, és a próba véget ér.
+// nem lehet legyőzni, és akit észrevesznek, az visszakerül a kiindulópontra.
+// Az utolsó kulccsal a lény kiszabadul, és a próba véget ér.
 export const MAX_LIFE = 4; // ennyiszer vehetik észre a hőst
 export const KEY_COUNT = 5;
 export const VIEW_DISTANCE = 120; // a fénycsóva hossza
 export const VIEW_ANGLE = 0.5; // a fénycsóva fél szélessége (radián)
-export const ALERT_TIME = 0.4; // ennyi idő kell, hogy az őr észrevegye a hőst
+export const ALERT_TIME = 0.25; // ennyi idő kell, hogy az őr észrevegye a hőst
 export const CAGE = { x: 0, y: -175 };
+export const HERO_START = { x: 0, y: 200 };
 
-const HERO_SPEED = 150;
-const HIT_SAFE = 0.5; // ha észrevették, ennyi ideje van elbújni
+const HERO_SPEED = 160;
+const HIT_SAFE = 0.6; // a kiindulóponton ennyi ideig nem vehetik észre újra
 const KEY_DISTANCE = 26;
 
 const TURN_SPEED = 3; // ilyen gyorsan fordul az őr (radián másodpercenként)
@@ -21,8 +23,8 @@ const SEARCH_ERROR = 40; // ekkorát tévedhet, amikor a hőst keresi
 
 // START a próba elején, END a végén érvényes.
 // search: milyen gyakran indul az őr a hős felé.
-const START = { speed: 35, search: 0.3 };
-const END = { speed: 50, search: 0.4 };
+const START = { speed: 25, search: 0.2 };
+const END = { speed: 35, search: 0.2 };
 
 // Minden területre egy kulcs kerül, hogy ne legyenek egy kupacban.
 const KEY_AREAS = [
@@ -44,7 +46,7 @@ const GUARD_POSTS = [
 export function createSneak(random = Math.random) {
   const state = {
     ...createTrialState(MAX_LIFE),
-    hero: { x: 0, y: 200 },
+    hero: { ...HERO_START },
     ally: { ...CAGE },
     keys: KEY_AREAS.map(({ x, y }) => ({ x: between(x, random), y: between(y, random) })),
     guards: [],
@@ -149,7 +151,9 @@ function watch(state, dt, events) {
     if (guard.alert < ALERT_TIME) continue;
     state.life = Math.max(0, state.life - 1);
     state.safe = HIT_SAFE;
-    events.push({ type: 'hit' });
+    events.push({ type: 'hit', at: { ...state.hero } });
+    Object.assign(state.hero, HERO_START);
+    break;
   }
   if (state.safe > 0) for (const guard of state.guards) guard.alert = 0;
 }

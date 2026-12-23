@@ -1,7 +1,7 @@
 import { Controls } from '../ui/Controls.js';
-import { floatText } from './effects.js';
+import { floatText, ring } from './effects.js';
 import { FIELD } from './field.js';
-import { ALERT_TIME, CAGE, KEY_COUNT, MAX_LIFE, VIEW_ANGLE, VIEW_DISTANCE, createSneak, stepSneak } from './sneak.js';
+import { ALERT_TIME, CAGE, HERO_START, KEY_COUNT, MAX_LIFE, VIEW_ANGLE, VIEW_DISTANCE, createSneak, stepSneak } from './sneak.js';
 
 // Orgyilkos: „Lopakodás”. A hős a joystickkal vagy a billentyűkkel oson.
 export class SneakTrial {
@@ -85,7 +85,8 @@ export class SneakTrial {
         floatText(scene, event.at.x, event.at.y - 20, `${event.count}/${KEY_COUNT} kulcs`, '#ffd166');
         break;
       case 'hit':
-        floatText(scene, this.heroPos.x, this.heroPos.y - 55, 'Észrevettek!', '#ff8c8c');
+        floatText(scene, Math.max(-110, Math.min(110, event.at.x)), event.at.y - 55, 'Észrevettek!', '#ff8c8c');
+        ring(scene, HERO_START.x, HERO_START.y - 15, 45, 0xffffff); // ide került vissza a hős
         break;
     }
   }
