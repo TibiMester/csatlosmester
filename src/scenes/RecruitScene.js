@@ -3,6 +3,7 @@ import { creatures } from '../creatures.js';
 import { ArcheryTrial } from '../recruit/ArcheryTrial.js';
 import { DefenseTrial } from '../recruit/DefenseTrial.js';
 import { LightTrial } from '../recruit/LightTrial.js';
+import { WhirlTrial } from '../recruit/WhirlTrial.js';
 import { HERO_LOOK, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const HUD_HEIGHT = 120;
@@ -12,6 +13,7 @@ const TRIALS = {
   defense: DefenseTrial,
   archery: ArcheryTrial,
   light: LightTrial,
+  whirl: WhirlTrial,
 };
 
 // Toborzás. Ami minden próbában közös, az itt van: a bevezető, a csíkok, a
@@ -67,13 +69,14 @@ export class RecruitScene extends Phaser.Scene {
 
   // Megjeleníti, ami a próbában történt.
   show(event) {
-    const { name } = this.creature;
+    const { name, texts } = this.creature;
+    this.trial.show(event); // ami csak erre a mini játékra jellemző
     switch (event.type) {
       case 'hit':
         this.cameras.main.shake(150, 0.008);
         break;
       case 'together':
-        this.banner.setText(`${name} feláll, és melletted harcol!`);
+        this.banner.setText(texts.together ?? `${name} feláll, és melletted harcol!`);
         this.tweens.add({ targets: this.creatureFigure, angle: 0, alpha: 1, duration: 400, ease: 'Back.easeOut' });
         break;
       case 'final':
@@ -85,8 +88,6 @@ export class RecruitScene extends Phaser.Scene {
       case 'lost':
         this.finish(false);
         break;
-      default:
-        this.trial.show(event); // csak erre a mini játékra jellemző esemény
     }
   }
 
@@ -97,9 +98,7 @@ export class RecruitScene extends Phaser.Scene {
     this.trial.end();
 
     if (won) {
-      // A lény közelebb lép a hőshöz.
-      const { x, y } = this.trial.heroPos;
-      this.tweens.add({ targets: figure, x: figure.x + (x - figure.x) * 0.3, y: figure.y + (y - figure.y) * 0.3, duration: 700 });
+      this.tweens.add({ targets: figure, ...this.placeBesideHero(figure), duration: 700 });
       this.banner.setText(`${texts.joins}\n${name} mostantól a csatlósod!`);
     } else {
       this.tweens.add({ targets: figure, angle: 0, x: this.trial.width / 2, y: figure.y - 200, alpha: 0, duration: 900 });
@@ -114,6 +113,14 @@ export class RecruitScene extends Phaser.Scene {
       });
       this.layout();
     });
+  }
+
+  // Hová álljon a lény a győzelem után: közelebb a hőshöz, de ne takarja el.
+  placeBesideHero(figure) {
+    const { x, y } = this.trial.heroPos;
+    const tooClose = Math.hypot(figure.x - x, figure.y - y) < 60;
+    if (tooClose) return { x: x + (x > 0 ? -45 : 45), y };
+    return { x: figure.x + (x - figure.x) * 0.3, y: figure.y + (y - figure.y) * 0.3 };
   }
 
   placeHero() {

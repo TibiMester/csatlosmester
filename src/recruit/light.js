@@ -1,17 +1,15 @@
+import { FIELD, clampToField, randomShadowStart } from './field.js';
 import { advanceTime, createTrialState, isOver, ramp, updatePhase } from './phases.js';
 
 // A „Fénygyűjtés” próba szabályai, rajzolás nélkül.
 // A lény a pálya közepén (0, 0) van, és a fénye folyamatosan halványul.
 // A hős szikrákat gyűjt neki, és közben kitér az átszáguldó árnyak elől.
-export const FIELD = { width: 360, height: 480 };
 export const MAX_LIFE = 5; // ez itt a hős életereje
 export const MAX_LIGHT = 100;
 
 const HERO_SPEED = 200;
-const HERO_MARGIN = 15; // ennyire mehet közel a pálya széléhez
 const HIT_DISTANCE = 24; // ennyire közelről sebzi meg az árny a hőst
 const SAFE_TIME = 0.8; // találat után ennyi ideig nem sebezhető
-const MIN_SPAWN_DISTANCE = 170; // ennél közelebb nem jelenik meg árny a hőshöz
 const SPARK_DISTANCE = 30; // ennyire közelről veszi fel a szikrát
 const SPARK_LIGHT = 14; // ennyi fényt ad egy szikra
 const SPARK_INTERVAL = 0.7;
@@ -39,7 +37,8 @@ export function stepLight(state, direction, dt, random = Math.random) {
   if (isOver(state)) return events;
 
   advanceTime(state, dt);
-  moveHero(state.hero, direction, dt);
+  const { hero } = state;
+  Object.assign(hero, clampToField({ x: hero.x + direction.x * HERO_SPEED * dt, y: hero.y + direction.y * HERO_SPEED * dt }));
   spawnSparks(state, dt, random);
   collectSparks(state, events);
   spawnShadows(state, dt, random);
@@ -50,13 +49,6 @@ export function stepLight(state, direction, dt, random = Math.random) {
   if (state.light === 0) state.failed = true;
   updatePhase(state, events);
   return events;
-}
-
-function moveHero(hero, direction, dt) {
-  const maxX = FIELD.width / 2 - HERO_MARGIN;
-  const maxY = FIELD.height / 2 - HERO_MARGIN;
-  hero.x = Math.max(-maxX, Math.min(maxX, hero.x + direction.x * HERO_SPEED * dt));
-  hero.y = Math.max(-maxY, Math.min(maxY, hero.y + direction.y * HERO_SPEED * dt));
 }
 
 function spawnSparks(state, dt, random) {
@@ -83,10 +75,7 @@ function collectSparks(state, events) {
 function spawnShadows(state, dt, random) {
   state.spawnTimer -= dt;
   if (state.spawnTimer > 0) return;
-  let start = randomEdgePoint(random);
-  while (Math.hypot(state.hero.x - start.x, state.hero.y - start.y) < MIN_SPAWN_DISTANCE) {
-    start = randomEdgePoint(random);
-  }
+  const start = randomShadowStart(state.hero, random);
 
   const dx = state.hero.x - start.x;
   const dy = state.hero.y - start.y;
@@ -94,14 +83,6 @@ function spawnShadows(state, dt, random) {
   const speed = ramp(state, START.speed, END.speed) * (0.85 + random() * 0.3);
   state.shadows.push({ ...start, vx: (dx / distance) * speed, vy: (dy / distance) * speed });
   state.spawnTimer += ramp(state, START.interval, END.interval);
-}
-
-function randomEdgePoint(random) {
-  const x = FIELD.width / 2;
-  const y = FIELD.height / 2;
-  const along = random() * 2 - 1;
-  const side = random() < 0.5 ? -1 : 1;
-  return random() < 0.5 ? { x: side * x, y: along * y } : { x: along * x, y: side * y };
 }
 
 function moveShadows(state, dt, events) {

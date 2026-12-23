@@ -17,6 +17,10 @@ export class Joystick {
     scene.input.on('pointerdown', this.onDown, this);
   }
 
+  get isHeld() {
+    return this.pointer !== null;
+  }
+
   setVisible(visible) {
     this.base.setVisible(visible);
     this.knob.setVisible(visible);

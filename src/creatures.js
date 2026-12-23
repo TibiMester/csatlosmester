@@ -57,4 +57,23 @@ export const creatures = {
     ],
     returnWhen: { type: 'time', seconds: 180 },
   },
+  vadoc: {
+    name: 'Vadóc',
+    role: 'közelharcos',
+    trial: 'whirl',
+    look: { body: 0xd9822b, head: 0xffc58a, scale: 1.25 },
+    texts: {
+      intro: 'Csald magadhoz az árnyakat, aztán\nemeld fel az ujjad: pörgés! (Gépen: szóköz)',
+      accept: 'Kardot elő!',
+      start: 'Várd ki, amíg közel érnek!',
+      together: 'Vadóc feláll, és veled pörög!',
+      joins: '„Micsoda forgószél! Veled tartok!”',
+    },
+    spots: [
+      { col: 5.5, row: 12.5 },
+      { col: 10.5, row: 2.5 },
+      { col: 13.5, row: 18.5 },
+    ],
+    returnWhen: { type: 'time', seconds: 120 },
+  },
 };

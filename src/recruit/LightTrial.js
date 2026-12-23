@@ -1,6 +1,7 @@
 import { Controls } from '../ui/Controls.js';
 import { arrow, drawShadows, ring } from './effects.js';
-import { FIELD, MAX_LIFE, MAX_LIGHT, createLight, lightRadius, stepLight } from './light.js';
+import { FIELD } from './field.js';
+import { MAX_LIFE, MAX_LIGHT, createLight, lightRadius, stepLight } from './light.js';
 
 const LOW_LIGHT = 30; // ez alatt pirosra vált a fény csíkja
 

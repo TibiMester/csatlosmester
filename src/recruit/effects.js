@@ -22,3 +22,12 @@ export function arrow(scene, from, to, color) {
   scene.arena.add(line);
   scene.tweens.add({ targets: line, alpha: 0, duration: 250, onComplete: () => line.destroy() });
 }
+
+// Felfelé lebegő, elhalványuló rövid felirat.
+export function floatText(scene, x, y, text, color) {
+  const label = scene.add
+    .text(x, y, text, { fontFamily: 'sans-serif', fontSize: '20px', color, stroke: '#1b1f2a', strokeThickness: 4 })
+    .setOrigin(0.5);
+  scene.arena.add(label);
+  scene.tweens.add({ targets: label, y: y - 30, alpha: 0, duration: 800, onComplete: () => label.destroy() });
+}

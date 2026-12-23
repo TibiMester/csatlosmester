@@ -28,7 +28,7 @@
 - `src/creatures.js`: a lények adatai. `src/gameState.js`: a játék állása (csapat, elmenekült lények); még nincs elmentve, frissítéskor elveszik.
 - Toborzás: minden kasztnak saját mini játéka van, mindegyik kb. 20 másodperces. Az elején a hős egyedül küzd, a felénél a lény feláll és segít, a végén együtt győznek (`src/recruit/phases.js`). Kudarcnál a lény a `returnWhen` feltétel teljesüléséig eltűnik, aztán máshol bukkan fel.
 - Egy mini játék két fájl a `src/recruit/` mappában: a szabályok (Phaser nélkül szimulálható, pl. `defense.js`) és a megjelenítés (pl. `DefenseTrial.js`). A `src/scenes/RecruitScene.js` `TRIALS` listájába kell felvenni.
-- Kész: tank (Grum, `defense`), távolsági (Szilka, `archery`), támogató (Morzsa, `light`). Terv, ebben a sorrendben: közelharcos (Vadóc, edzőpárbaj), orgyilkos (Nesz, lopakodás).
+- Kész: tank (Grum, `defense`), távolsági (Szilka, `archery`), támogató (Morzsa, `light`), közelharcos (Vadóc, `whirl`: forgószél; a nyilas párbaj és a csúzlis roham nem tetszett a felhasználónak). Terv: orgyilkos (Nesz, lopakodás).
 - Nehézség: egy kezdő többnyire nyerjen, de a lény segítsége nélkül sokkal nehezebb legyen.
 - Irányítás: gépen WASD vagy nyilak, telefonon joystick, amely ott jelenik meg, ahol az ujj a képernyőhöz ér.
 - A `vite.config.js` `base: './'` beállítása a GitHub Pages miatt kell. A betöltött fájlok útvonala ezért legyen relatív, ne `/`-rel kezdődjön.

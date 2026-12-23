@@ -10,6 +10,10 @@ const CREATURE_RADIUS = 45; // ennél közelebb a hős nem mehet a lényhez, meg
 const TOUCH_DISTANCE = 28; // ennyire kell megközelíteni egy árnyat, hogy eltűnjön
 const HIT_DISTANCE = 24; // ennyire közelről sebzi meg az árny a lényt
 
+// A hős irányából (ekkora szögben, radiánban) nem indul árny, így egy helyben
+// állva nem lehet nyerni.
+const HERO_SIDE = 0.7;
+
 // Az árnyak véletlen irányból, egyesével jönnek, és folyamatosan gyorsulnak:
 // START az első, END az utolsó pillanat értéke.
 const START = { interval: 1.3, speed: 50 }; // interval: két árny között eltelt idő
@@ -70,7 +74,8 @@ function spawnShadows(state, dt, random) {
   state.spawnTimer -= dt;
   if (state.spawnTimer > 0) return;
 
-  const angle = random() * Math.PI * 2;
+  const heroAngle = Math.atan2(state.hero.y, state.hero.x);
+  const angle = heroAngle + HERO_SIDE + random() * (Math.PI * 2 - HERO_SIDE * 2);
   const speed = ramp(state, START.speed, END.speed);
   state.shadows.push({
     x: Math.cos(angle) * ARENA_RADIUS,
