@@ -10,7 +10,7 @@ import { describeEnemy } from '../enemies.js';
 import { items } from '../items.js';
 import { potions } from '../potions.js';
 import { arrow, floatText, ring } from '../recruit/effects.js';
-import { createButton, createFigure, createLabel } from '../ui/widgets.js';
+import { createButton, createFigure, createLabel, poseFigure } from '../ui/widgets.js';
 
 const CELL = 60;
 const WIDTH = COLS * CELL;
@@ -103,8 +103,9 @@ export class BattleScene extends Phaser.Scene {
 
   addView(fighter, look) {
     const figure = createFigure(this, look);
+    poseFigure(figure, 'idle', fighter.col < COLS / 2 ? 1 : -1); // a pálya közepe felé néz
     this.figures.add(figure);
-    this.views.set(fighter, { figure, look, height: (look.height ?? 46) * look.scale, lunge: { x: 0, y: 0 } });
+    this.views.set(fighter, { figure, look, height: look.height, lunge: { x: 0, y: 0 } });
     return fighter;
   }
 
@@ -302,6 +303,7 @@ export class BattleScene extends Phaser.Scene {
     const view = this.views.get(fighter);
     const from = this.position(fighter);
     const to = this.position(target);
+    poseFigure(view.figure, 'hit', to.x - from.x);
     if (fighter.range > 1) {
       const color = fighter.side === 'player' ? 0xffffff : 0xff9f45;
       arrow(this, { x: from.x, y: from.y - 25 }, { x: to.x, y: to.y - 25 }, color);
@@ -326,6 +328,7 @@ export class BattleScene extends Phaser.Scene {
     };
     const self = body(fighter);
     const { name } = abilities[fighter.ability];
+    poseFigure(this.views.get(fighter).figure, 'hit');
     floatText(this, Math.max(-100, Math.min(100, self.x)), self.y - 45, `${name}!`, '#ffd166');
 
     switch (fighter.ability) {
@@ -424,6 +427,8 @@ export class BattleScene extends Phaser.Scene {
       const isDragged = this.dragged?.fighter === fighter;
       const onBench = fighter.side === 'player' && fighter.slot !== null;
       const small = onBench && !isDragged;
+      const isWalking = this.phase === 'fighting' && isAlive(fighter) && fighter.moveLeft > 0;
+      poseFigure(figure, isWalking ? 'walk' : 'idle', isWalking ? fighter.col - fighter.from.col : 0);
       let { x, y } = this.position(fighter);
       if (onBench) ({ x, y } = this.benchPosition(fighter.slot));
       if (onBench) y += BENCH.cell * 0.4;

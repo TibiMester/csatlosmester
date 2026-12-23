@@ -1,4 +1,5 @@
 import { Pixels, mix, shades } from './pixels.js';
+import { styleOf } from './styles.js';
 
 // Pixel art figurák, rétegekből: test a nép szerint, rajta a kaszt ruhája és
 // fegyvere. Mindenki kissé jobbra néz; balra a tükörképe.
@@ -6,7 +7,8 @@ import { Pixels, mix, shades } from './pixels.js';
 export const FRAME = { width: 76, height: 68, footX: 38, footY: 62 };
 
 // Egy mozdulat kockái. lift: melyik láb van a levegőben (-1 bal, 1 jobb).
-// dip: a felsőtest ennyivel van lejjebb.
+// dip: a felsőtest ennyivel van lejjebb. lean: ennyire dől előre. swing: ennyire
+// fordul el a fegyver (radián).
 export const POSES = [
   { name: 'idle0', lift: 0, dip: 0 },
   { name: 'idle1', lift: 0, dip: 1 },
@@ -14,6 +16,8 @@ export const POSES = [
   { name: 'walk1', lift: 0, dip: 0 },
   { name: 'walk2', lift: 1, dip: -1 },
   { name: 'walk3', lift: 0, dip: 0 },
+  { name: 'hit0', lift: 0, dip: 0, lean: -2, swing: -0.6 },
+  { name: 'hit1', lift: 0, dip: 1, lean: 4, swing: 0.9 },
 ];
 
 const INK = 0x1a1226;
@@ -34,29 +38,21 @@ const RACES = {
   night: { skin: 0xb59af0, hair: 0xe9e6ff, wide: 6.5, tall: 23 },
 };
 
-const CLOTHES = {
-  hero: { color: 0xd1394f, extra: 0 },
-  tank: { color: 0x6f8240, extra: 2.5 },
-  melee: { color: 0xe08a2e, extra: 1 },
-  ranged: { color: 0x3f93c0, extra: 0 },
-  support: { color: 0xe07fae, extra: 0 },
-  assassin: { color: 0x5f43a0, extra: -0.5 },
-};
-
-// race: a nép (vagy human), role: a kaszt (vagy hero), pose: a POSES egyike.
-// isBack: háttal áll. isShade: árnymás.
-export function drawPerson({ race, role, isBack = false, isShade = false }, pose) {
+// race: a nép (vagy human), role: a kaszt (vagy hero), id: melyik csatlós, pose: a POSES egyike.
+// isBack: háttal áll. isShade: árnymás. isUnarmed: fegyver nélkül, ilyen a
+// párbeszédek képe, hogy ne takarja a szöveget.
+export function drawPerson({ race, role, id, isBack = false, isShade = false, isUnarmed = false }, pose) {
   const image = new Pixels(FRAME.width, FRAME.height);
   const { skin, hair, wide, tall } = RACES[race];
-  const { color, extra } = CLOTHES[role];
-  const x = FRAME.footX;
+  const style = styleOf(role, id);
+  const x = FRAME.footX + (pose.lean ?? 0);
   const hip = FRAME.footY - tall * 0.36 + pose.dip * 0.6;
   const neck = FRAME.footY - tall + pose.dip;
   const body = {
     image, race, role, isBack, x, hip, neck, pose,
-    half: wide + extra,
+    style, half: wide + style.extra,
     head: { x: x + (isBack ? 0 : 1), y: neck - 7 },
-    skin: shades(skin), hair: shades(hair), cloth: shades(color), color,
+    skin: shades(skin), hair: shades(hair), cloth: shades(style.cloth),
   };
   const layer = (draw, outline = INK) => {
     const part = new Pixels(FRAME.width, FRAME.height);
@@ -68,7 +64,7 @@ export function drawPerson({ race, role, isBack = false, isShade = false }, pose
   const behind = [];
   // Ami elölről a háta mögött van, az hátulról előtte, és fordítva.
   (isBack ? inFront : behind).push(() => drawBackGear(body, layer));
-  (isBack ? behind : inFront).push(() => drawHandGear(body, layer));
+  if (!isUnarmed) (isBack ? behind : inFront).push(() => drawHandGear(body, layer));
 
   for (const draw of behind) draw();
   drawLegs(body, layer);
@@ -87,8 +83,9 @@ function shadeColor(color) {
   return mix(0x120b22, 0x7a68a8, light * 0.75);
 }
 
-function drawLegs({ x, half, hip, pose, role, race }, layer) {
+function drawLegs({ half, hip, pose, role, race }, layer) {
   const pants = shades(race === 'orc' ? 0x5a4636 : 0x4a4766);
+  const x = FRAME.footX; // ütéskor csak a felsőtest dől, a láb helyben marad
   const spread = Math.max(3.5, half * 0.5);
   for (const side of [-1, 1]) {
     const up = pose.lift === side ? 3 : 0;
@@ -160,13 +157,15 @@ function drawTorso(body, layer) {
   }
 }
 
+const HOODS = ['hood', 'spikes', 'wide'];
+
 function drawHead(body, layer) {
-  const { head, skin, hair, race, isBack, role } = body;
+  const { head, skin, hair, race, isBack, style } = body;
   const { x, y } = head;
 
   // Fülek a fej mögött.
   const ear = { orc: [7, -3], forest: [10, -6], night: [8, -8] }[race];
-  if (ear && !(role === 'assassin')) {
+  if (ear && !HOODS.includes(style.hat)) {
     for (const side of [-1, 1]) {
       layer((p) => p.shape([[x + side * 7, y - 3], [x + side * (7 + ear[0] * 0.8), y + ear[1]], [x + side * 7, y + 4]], side < 0 ? skin[2] : skin[1]));
     }
@@ -178,14 +177,14 @@ function drawHead(body, layer) {
   drawHat(body, layer);
 }
 
-function drawFace({ image, head: { x, y }, skin, hair, race, role }, layer) {
+function drawFace({ image, head: { x, y }, skin, hair, race, style }, layer) {
   const eyes = race === 'night' ? NIGHT_EYE : EYE;
   for (const ex of [x - 3, x + 5]) {
     image.rect(ex, y, 2, 4, eyes);
     image.set(ex, y, 0xffffff);
     if (race === 'orc') image.line(ex - 1, y - 2, ex + 2, y - 1, skin[0]);
   }
-  if (role === 'assassin') return; // az arcát kendő takarja
+  if (style.mask) return; // az arcát kendő takarja
   if (race === 'dwarf') {
     layer((p) => {
       p.ball(x + 1, y + 8, 9, 6.5, hair);
@@ -208,8 +207,8 @@ function drawFace({ image, head: { x, y }, skin, hair, race, role }, layer) {
   }
 }
 
-function drawHair({ head: { x, y }, hair, race, role, isBack }, layer) {
-  if (role === 'assassin' || role === 'ranged') return; // csuklya alatt
+function drawHair({ head: { x, y }, hair, race, role, isBack, style }, layer) {
+  if (HOODS.includes(style.hat)) return; // csuklya alatt
   if (race === 'orc') {
     // Varkocs a feje tetején.
     layer((p) => {
@@ -240,42 +239,72 @@ function drawHair({ head: { x, y }, hair, race, role, isBack }, layer) {
   }
 }
 
-function drawHat({ head: { x, y }, cloth, role, race, isBack, skin }, layer) {
-  if (role === 'tank') {
+function drawHat({ head: { x, y }, cloth, style, isBack }, layer) {
+  if (style.hat === 'helmet' || style.hat === 'owlHelmet') {
     layer((p) => {
       p.ball(x, y - 6, 11, 7, STEEL);
       p.erase((i, j) => j >= y - 3); // csak a sisak felső fele kell
       p.rect(x - 11, y - 5, 23, 2, STEEL[1]);
       p.rect(x - 11, y - 5, 23, 1, STEEL[3]);
       if (isBack) p.rect(x - 9, y - 3, 19, 5, STEEL[1]);
-      p.rect(x, y - 14, 3, 9, GOLD[2]);
+      p.rect(x, y - 14, 3, 9, style.plume);
     });
+    if (style.hat === 'owlHelmet') {
+      // Bagolyfülek tollból.
+      for (const side of [-1, 1]) layer((p) => p.shape([[x + side * 4, y - 11], [x + side * 13, y - 19], [x + side * 11, y - 6]], shades(style.plume)));
+    } else if (style.plume !== GOLD[2]) {
+      layer((p) => p.shape([[x + 2, y - 13], [x - 3, y - 19], [x - 13, y - 17], [x - 14, y - 9], [x - 8, y - 13]], shades(style.plume)));
+    }
   }
-  if (role === 'melee') {
+  if (style.hat === 'band') {
+    layer((p) => p.shape([[x - 11, y - 4], [x - 10, y - 7], [x + 10, y - 7], [x + 11, y - 3], [x - 11, y - 2]], shades(style.band)));
+    layer((p) => p.shape([[x - 11, y - 5], [x - 17, y - 2], [x - 15, y + 2], [x - 11, y - 2]], shades(style.band)));
+  }
+  if (style.hat === 'eyepatch' && !isBack) {
     layer((p) => {
-      p.shape([[x - 11, y - 4], [x - 10, y - 7], [x + 10, y - 7], [x + 11, y - 3], [x - 11, y - 2]], shades(0xc23b3b));
-    });
-    layer((p) => p.shape([[x - 11, y - 5], [x - 17, y - 2], [x - 15, y + 2], [x - 11, y - 2]], shades(0xc23b3b)));
+      p.line(x - 9, y - 5, x + 10, y - 1, INK);
+      p.ball(x + 5.5, y + 1, 3, 3, shades(0x3a3040));
+    }, null);
   }
-  if (role === 'ranged' || role === 'assassin') {
+  if (style.hat === 'goggles') {
+    // Bőrsapka, rajta védőszemüveg.
+    layer((p) => {
+      p.ball(x, y - 5, 11, 8, LEATHER);
+      p.erase((i, j) => j >= y - 2);
+    });
+    if (!isBack) for (const gx of [x - 4, x + 5]) layer((p) => p.ball(gx, y - 5, 3.4, 3, shades(0x7fd8ff)), GOLD[1]);
+  }
+  if (HOODS.includes(style.hat)) {
     // Csuklya: körben az arcát szabadon hagyja.
     layer((p) => {
       p.ball(x - 0.5, y - 1.5, 12, 11.5, cloth);
       p.shape([[x - 9, y - 9], [x - 13, y - 14], [x - 1, y - 12]], cloth);
-      if (isBack) return;
-      p.erase((i, j) => ((i - x - 1.5) / 8.5) ** 2 + ((j - y - 1.5) / 7) ** 2 <= 1);
+      if (!isBack) p.erase((i, j) => ((i - x - 1.5) / 8.5) ** 2 + ((j - y - 1.5) / 7) ** 2 <= 1);
     });
-    if (role === 'assassin' && !isBack) {
-      layer((p) => p.shape([[x - 7, y + 4], [x + 10, y + 4], [x + 7, y + 10], [x - 4, y + 10]], shades(0x3a2a66)));
+    if (style.mask && !isBack) {
+      layer((p) => p.shape([[x - 7, y + 4], [x + 10, y + 4], [x + 7, y + 10], [x - 4, y + 10]], shades(style.mask)));
     }
-    if (role === 'ranged' && race !== 'orc') {
-      layer((p) => p.shape([[x - 9, y - 8], [x - 14, y - 19], [x - 6, y - 12]], shades(0xf0ead6)));
+    if (style.feather) layer((p) => p.shape([[x - 9, y - 8], [x - 14, y - 19], [x - 6, y - 12]], shades(style.feather)));
+  }
+  if (style.hat === 'spikes') {
+    // Tövisek a csuklyáján.
+    for (const [dx, dy, tipX, tipY] of [[-8, -9, -13, -17], [-1, -12, -2, -21], [6, -10, 10, -18]]) {
+      layer((p) => p.shape([[x + dx - 2, y + dy + 1], [x + tipX, y + tipY], [x + dx + 3, y + dy]], shades(0xd8c7a0)));
     }
+  }
+  if (style.hat === 'wide') {
+    // Széles karimájú vándorkalap.
+    layer((p) => p.ball(x, y - 6, 17, 4, LEATHER));
+    layer((p) => {
+      p.ball(x, y - 11, 8, 7, LEATHER);
+      p.erase((i, j) => j >= y - 6);
+      p.rect(x - 8, y - 8, 17, 2, 0xc9a45a);
+    });
   }
 }
 
 // Amit a hátán hord.
-function drawBackGear({ x, neck, hip, half, role, isBack, cloth, pose }, layer) {
+function drawBackGear({ x, neck, hip, half, role, isBack, cloth, pose, style }, layer) {
   if (role === 'hero') {
     const sway = pose.lift;
     const hem = hip + 5;
@@ -287,58 +316,194 @@ function drawBackGear({ x, neck, hip, half, role, isBack, cloth, pose }, layer) 
       p.line(x - half - 1, neck - 7, x - half + 6, neck + 9, LEATHER[2], 5);
       for (const i of [0, 2, 4]) p.rect(x - half - 2 + i, neck - 11 + (i % 4), 1, 4, 0xf0ead6);
     });
+    if (style.quiver === 'full') {
+      layer((p) => {
+        p.line(x + half, neck - 7, x + half - 7, neck + 9, LEATHER[1], 5);
+        for (const i of [0, 2, 4]) p.rect(x + half - 1 + i, neck - 12 + (i % 4), 1, 5, 0xe0683a);
+      });
+    }
   }
   if (role === 'melee') layer((p) => p.shape([[x - half, neck], [x - half - 5, hip + 3], [x - half + 3, hip + 1]], cloth));
+  if (style.scarf) {
+    const wave = pose.dip;
+    layer((p) => p.shape([[x - half + 2, neck - 1], [x - half - 13, neck + 1 + wave], [x - half - 16, neck + 7 - wave], [x - half - 8, neck + 5], [x - half + 2, neck + 4]], shades(style.scarf)));
+  }
   if (role === 'assassin') {
     layer((p) => p.shape([[x - half, neck], [x + half, neck], [x + half + 3, hip + 6], [x + 2, hip + 3], [x - half - 4, hip + 7]], cloth));
   }
 }
 
-// Amit a kezében tart.
-function drawHandGear({ x, neck, half, role, skin, color }, layer) {
-  const hand = { left: x - half - 2, right: x + half + 2, y: neck + 11 };
-  const fist = (hx) => layer((p) => p.ball(hx, hand.y, 2.4, 2.3, role === 'tank' ? STEEL : skin));
-  if (role === 'tank') {
+// Amit a kezében tart. Ütéskor a fegyver a keze körül elfordul.
+function drawHandGear({ x, neck, half, role, skin, cloth, pose, style }, layer) {
+  const hand = { left: Math.round(x - half - 2), right: Math.round(x + half + 2), y: Math.round(neck + 11) };
+  const swing = pose.swing ?? 0;
+  const gear = (draw, outline = INK, amount = 1, hx = hand.right) => {
     layer((p) => {
+      draw(p);
+      if (swing) p.take(p.rotated(hx, hand.y, swing * amount));
+    }, outline);
+  };
+  const fist = (hx) => layer((p) => p.ball(hx, hand.y, 2.4, 2.3, role === 'tank' ? STEEL : skin));
+
+  WEAPONS[style.weapon]?.({ hand, gear, fist, swing, style });
+  if (style.shield) {
+    const push = swing > 0 ? 3 : 0;
+    SHIELDS[style.shield]({ x: hand.left - 1 + push, y: hand.y - 1, layer, cloth });
+  }
+}
+
+const blade = (hand, points) => (p) => p.shape(points.map(([dx, dy]) => [hand.right + dx, hand.y + dy]), [STEEL[1], STEEL[2], STEEL[2], STEEL[3]]);
+
+const WEAPONS = {
+  mace({ hand, gear, fist }) {
+    gear((p) => {
       p.line(hand.right, hand.y + 3, hand.right + 5, hand.y - 9, WOOD[2], 2);
       p.ball(hand.right + 6, hand.y - 11, 4.5, 4.5, STEEL);
     });
     fist(hand.right);
-    layer((p) => {
-      p.ball(hand.left - 1, hand.y - 1, 8, 9.5, STEEL);
-      p.ball(hand.left - 1, hand.y - 1, 6, 7.5, shades(color));
-      p.ball(hand.left - 1, hand.y - 1, 2.6, 2.6, GOLD);
+  },
+  club({ hand, gear, fist }) {
+    gear((p) => {
+      p.shape([[hand.right - 1, hand.y + 3], [hand.right + 3, hand.y - 16], [hand.right + 9, hand.y - 19], [hand.right + 13, hand.y - 13], [hand.right + 3, hand.y + 4]], WOOD);
+      for (const [dx, dy] of [[5, -14], [9, -13], [6, -9]]) p.rect(hand.right + dx, hand.y + dy, 2, 2, 0xe8dcc0);
     });
-  }
-  if (role === 'melee') {
-    layer((p) => {
-      p.shape([[hand.right, hand.y - 3], [hand.right + 11, hand.y - 19], [hand.right + 15, hand.y - 21], [hand.right + 14, hand.y - 17], [hand.right + 4, hand.y - 1]], [STEEL[1], STEEL[2], STEEL[2], STEEL[3]]);
+    fist(hand.right);
+  },
+  hammer({ hand, gear, fist }) {
+    gear((p) => {
+      p.line(hand.right - 1, hand.y + 6, hand.right + 5, hand.y - 13, WOOD[2], 2);
+      p.shape([[hand.right - 3, hand.y - 20], [hand.right + 13, hand.y - 16], [hand.right + 11, hand.y - 8], [hand.right - 5, hand.y - 12]], STEEL);
+    });
+    fist(hand.right);
+  },
+  sword({ hand, gear, fist }) {
+    gear((p) => {
+      blade(hand, [[0, -3], [11, -19], [15, -21], [14, -17], [4, -1]])(p);
       p.line(hand.right - 2, hand.y - 4, hand.right + 5, hand.y - 1, GOLD[2], 2);
     });
     fist(hand.right);
-  }
-  if (role === 'ranged') {
-    layer((p) => {
-      for (let i = -13; i <= 13; i++) p.rect(hand.right + 9 - Math.round((i * i) / 20), hand.y - 2 + i, 2, 1, WOOD[i < 0 ? 3 : 2]);
+  },
+  chipped({ hand, gear, fist }) {
+    // Széles, csorba szablya.
+    gear((p) => {
+      blade(hand, [[-1, -3], [5, -18], [12, -22], [13, -16], [10, -14], [11, -11], [8, -9], [8, -6], [4, -1]])(p);
+      p.line(hand.right - 2, hand.y - 4, hand.right + 5, hand.y - 1, LEATHER[1], 2);
     });
-    layer((p) => p.line(hand.right + 1, hand.y - 14, hand.right + 1, hand.y + 10, 0xf4efe0), null);
+    fist(hand.right);
+  },
+  spear({ hand, gear, fist }) {
+    gear((p) => {
+      p.line(hand.right - 6, hand.y + 11, hand.right + 9, hand.y - 17, WOOD[2], 2);
+      p.shape([[hand.right + 6, hand.y - 15], [hand.right + 15, hand.y - 28], [hand.right + 13, hand.y - 13]], 0xfff0a0);
+    });
+    fist(hand.right);
+  },
+  bow({ hand, gear, fist, swing }) {
+    const pull = swing < 0 ? 6 : 0; // felhúzza, aztán elengedi
+    gear((p) => {
+      for (let i = -13; i <= 13; i++) p.rect(hand.right + 9 - Math.round((i * i) / 20), hand.y - 2 + i, 2, 1, WOOD[i < 0 ? 3 : 2]);
+    }, INK, 0);
+    gear((p) => {
+      p.line(hand.right + 1, hand.y - 14, hand.right + 1 - pull, hand.y - 2, 0xf4efe0);
+      p.line(hand.right + 1 - pull, hand.y - 2, hand.right + 1, hand.y + 10, 0xf4efe0);
+      if (pull) p.line(hand.right + 1 - pull, hand.y - 2, hand.right + 13, hand.y - 2, 0xf4efe0);
+    }, null, 0);
     fist(hand.right + 7);
-  }
-  if (role === 'support') {
-    layer((p) => p.rect(hand.right + 2, hand.y - 20, 2, FRAME.footY - hand.y + 19, WOOD[2]));
-    layer((p) => {
-      p.ball(hand.right + 3, hand.y - 23, 5, 5, shades(0xffdf6b));
-      p.rect(hand.right + 1, hand.y - 26, 2, 2, 0xffffff);
-    }, 0xa8651c);
+  },
+  musket({ hand, gear, fist, swing }) {
+    gear((p) => {
+      p.line(hand.right - 7, hand.y + 4, hand.right - 1, hand.y, WOOD[2], 4);
+      p.line(hand.right, hand.y - 1, hand.right + 14, hand.y - 8, STEEL[1], 3);
+      p.rect(hand.right + 13, hand.y - 10, 3, 5, GOLD[2]);
+    }, INK, 0.2);
+    if (swing > 0) gear((p) => p.ball(hand.right + 20, hand.y - 11, 5, 4.5, [0xf0702a, 0xffc64a, 0xffe98a, 0xffffff]), 0xc8452e, 0.2);
+    fist(hand.right);
+  },
+  staff({ hand, gear, fist, style }) {
+    gear((p) => p.rect(hand.right + 2, hand.y - 20, 2, FRAME.footY - hand.y + 19, WOOD[2]), INK, 0.35);
+    STAFF_TOPS[style.top](hand.right + 3, hand.y - 23, (draw, outline) => gear(draw, outline, 0.35), shades(style.glow));
     fist(hand.right + 2);
-  }
-  if (role === 'assassin') {
+  },
+  daggers({ hand, gear, fist }) {
     for (const [hx, side] of [[hand.left, -1], [hand.right, 1]]) {
-      layer((p) => {
+      gear((p) => {
         p.shape([[hx, hand.y - 1], [hx + side * 9, hand.y - 8], [hx + side * 3, hand.y + 2]], STEEL[3]);
         p.line(hx, hand.y - 3, hx + side * 2, hand.y + 2, GOLD[1], 2);
-      });
+      }, INK, 1, hx);
       fist(hx);
     }
-  }
-}
+  },
+};
+
+const STAFF_TOPS = {
+  orb(x, y, gear, tones) {
+    gear((p) => {
+      p.ball(x, y, 5, 5, tones);
+      p.rect(x - 2, y - 3, 2, 2, 0xffffff);
+    }, 0xa8651c);
+  },
+  // Kis szellembagoly.
+  ghost(x, y, gear, tones) {
+    gear((p) => {
+      p.ball(x, y, 6, 6.5, tones);
+      p.shape([[x - 6, y - 3], [x - 5, y - 10], [x - 1, y - 5]], tones[2]);
+      p.shape([[x + 6, y - 3], [x + 5, y - 10], [x + 1, y - 5]], tones[2]);
+      p.rect(x - 3, y - 2, 2, 3, 0x1f3a4a);
+      p.rect(x + 2, y - 2, 2, 3, 0x1f3a4a);
+    }, 0x2a6a78);
+  },
+  leaf(x, y, gear, tones) {
+    gear((p) => {
+      p.shape([[x, y + 4], [x - 9, y - 1], [x - 6, y - 9], [x + 1, y - 1]], tones);
+      p.shape([[x + 1, y + 4], [x + 9, y - 3], [x + 5, y - 11], [x, y - 1]], tones);
+      p.rect(x - 1, y - 1, 3, 3, 0xffd9ec);
+    }, 0x24502c);
+  },
+  lantern(x, y, gear, tones) {
+    gear((p) => {
+      p.rect(x - 5, y - 6, 11, 12, STEEL[1]);
+      p.rect(x - 3, y - 4, 7, 8, tones[2]);
+      p.rect(x - 1, y - 2, 3, 5, 0xfff6cf);
+      p.rect(x - 3, y - 8, 7, 2, STEEL[2]);
+    });
+  },
+};
+
+const SHIELDS = {
+  round({ x, y, layer, cloth }) {
+    layer((p) => {
+      p.ball(x, y, 8, 9.5, STEEL);
+      p.ball(x, y, 6, 7.5, cloth);
+      p.ball(x, y, 2.6, 2.6, GOLD);
+    });
+  },
+  // Magas toronypajzs.
+  tower({ x, y, layer, cloth }) {
+    layer((p) => {
+      p.shape([[x - 8, y - 14], [x + 8, y - 14], [x + 8, y + 7], [x, y + 13], [x - 8, y + 7]], STEEL);
+      p.shape([[x - 6, y - 12], [x + 6, y - 12], [x + 6, y + 6], [x, y + 10], [x - 6, y + 6]], cloth);
+      p.rect(x - 1, y - 11, 2, 19, GOLD[2]);
+      p.rect(x - 5, y - 4, 10, 2, GOLD[2]);
+    });
+  },
+  // Bagolyarc a pajzson.
+  owl({ x, y, layer, cloth }) {
+    layer((p) => {
+      p.ball(x, y, 9, 9.5, cloth);
+      for (const side of [-1, 1]) {
+        p.ball(x + side * 3.5, y - 2, 3, 3, [0xf7e6b0, 0xf7e6b0, 0xf7e6b0, 0xffffff]);
+        p.rect(x + side * 3.5 - 0.5, y - 3, 2, 2, INK);
+      }
+      p.shape([[x - 1, y + 1], [x + 2, y + 1], [x, y + 5]], GOLD[2]);
+    });
+  },
+  // Vastag fakorong évgyűrűkkel.
+  bark({ x, y, layer }) {
+    layer((p) => {
+      p.ball(x, y, 9, 9.5, shades(0x6b4a30));
+      p.ball(x, y, 6.5, 7, shades(0xd0a468));
+      p.ball(x, y, 4, 4.4, shades(0xb0824a));
+      p.ball(x, y, 2, 2.2, shades(0xd0a468));
+    });
+  },
+};

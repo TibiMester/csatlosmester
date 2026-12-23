@@ -85,10 +85,13 @@ export class Pixels {
     const ys = points.map(([, y]) => y);
     const [left, right] = [Math.min(...xs), Math.max(...xs)];
     for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) {
-      for (let x = Math.floor(left); x <= right; x++) {
-        if (!isInside(points, x + 0.01, y + 0.01)) continue;
-        const across = (x - left) / Math.max(1, right - left);
-        this.set(x, y, list ? list[across < 0.22 ? 3 : across < 0.65 ? 2 : across < 0.88 ? 1 : 0] : tones);
+      // Két metszéspont között belül vagyunk a sokszögben.
+      const crossings = crossingsAt(points, y + 0.01);
+      for (let n = 0; n + 1 < crossings.length; n += 2) {
+        for (let x = Math.max(Math.floor(left), Math.ceil(crossings[n] - 0.01)); x <= right && x + 0.01 < crossings[n + 1]; x++) {
+          const across = (x - left) / Math.max(1, right - left);
+          this.set(x, y, list ? list[across < 0.22 ? 3 : across < 0.65 ? 2 : across < 0.88 ? 1 : 0] : tones);
+        }
       }
     }
   }
@@ -117,6 +120,28 @@ export class Pixels {
     }
   }
 
+  // Ugyanez a kép a (cx, cy) pont körül elforgatva (radián, az óra járása szerint).
+  rotated(cx, cy, angle) {
+    const turned = new Pixels(this.width, this.height);
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    const reach = Math.ceil(Math.hypot(Math.max(cx - this.left, this.right - cx), Math.max(cy - this.top, this.bottom - cy)));
+    for (let y = Math.floor(cy - reach); y <= cy + reach; y++) {
+      for (let x = Math.floor(cx - reach); x <= cx + reach; x++) {
+        const fromX = Math.round(cx + (x - cx) * cos + (y - cy) * sin);
+        const fromY = Math.round(cy - (x - cx) * sin + (y - cy) * cos);
+        if (!this.has(fromX, fromY)) continue;
+        const i = (fromY * this.width + fromX) * 4;
+        turned.set(x, y, (this.data[i] << 16) | (this.data[i + 1] << 8) | this.data[i + 2], this.data[i + 3]);
+      }
+    }
+    return turned;
+  }
+
+  // Átveszi egy másik, ugyanekkora kép tartalmát.
+  take({ data, left, top, right, bottom }) {
+    Object.assign(this, { data, left, top, right, bottom });
+  }
+
   // Minden képpont színét átalakítja.
   recolor(change) {
     for (let i = 0; i < this.data.length; i += 4) {
@@ -127,12 +152,13 @@ export class Pixels {
   }
 }
 
-function isInside(points, x, y) {
-  let inside = false;
+// Hol metszi a sokszög éleit az y magasságú vízszintes vonal, balról jobbra.
+function crossingsAt(points, y) {
+  const found = [];
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
     const [xi, yi] = points[i];
     const [xj, yj] = points[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    if (yi > y !== yj > y) found.push(((xj - xi) * (y - yi)) / (yj - yi) + xi);
   }
-  return inside;
+  return found.sort((a, b) => a - b);
 }

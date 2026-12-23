@@ -6,8 +6,6 @@ export const roles = {
   tank: {
     name: 'tank',
     trial: 'defense',
-    body: 0x6b7f3a,
-    scale: 1.4,
     stats: { life: 390, damage: 14, attackTime: 1.2, range: 1, moveTime: 0.5, ability: 'wall' },
     returnWhen: { type: 'time', seconds: 120 },
     texts: (name) => ({
@@ -19,8 +17,6 @@ export const roles = {
   melee: {
     name: 'közelharcos',
     trial: 'whirl',
-    body: 0xd9822b,
-    scale: 1.25,
     stats: { life: 255, damage: 24, attackTime: 1, range: 1, moveTime: 0.4, ability: 'whirl' },
     returnWhen: { type: 'time', seconds: 120 },
     texts: (name) => ({
@@ -33,8 +29,6 @@ export const roles = {
   ranged: {
     name: 'távolsági',
     trial: 'archery',
-    body: 0x4f9fc4,
-    scale: 1.1,
     stats: { life: 120, damage: 28, attackTime: 1, range: 4, moveTime: 0.45, ability: 'pierce' },
     returnWhen: { type: 'time', seconds: 120 },
     texts: (name) => ({
@@ -46,8 +40,6 @@ export const roles = {
   support: {
     name: 'támogató',
     trial: 'light',
-    body: 0xe58fb8,
-    scale: 0.95,
     stats: { life: 150, damage: 8, attackTime: 1.1, range: 3, moveTime: 0.45, ability: 'heal' },
     returnWhen: { type: 'time', seconds: 180 },
     texts: (name) => ({
@@ -59,8 +51,6 @@ export const roles = {
   assassin: {
     name: 'orgyilkos',
     trial: 'sneak',
-    body: 0x5b3f8c,
-    scale: 1,
     stats: { life: 150, damage: 30, attackTime: 0.9, range: 1, moveTime: 0.3, ability: 'shadowStep' },
     returnWhen: { type: 'time', seconds: 180 },
     texts: (name) => ({

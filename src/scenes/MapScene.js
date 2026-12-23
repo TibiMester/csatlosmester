@@ -331,11 +331,8 @@ export class MapScene extends Phaser.Scene {
       return { ...item, figure };
     };
     this.creatureFigures = wildOn(this.state, this.state.map).map((item) => draw(item, getCreature(this.state, item.id).look));
-    // Egy ellenséges csapatot a vezére jelöl, nagyobb méretben.
-    this.groupFigures = groupsOn(this.state, this.state.map).map((item) => {
-      const { look } = enemies[getGroup(this.state, item.id).leader];
-      return draw(item, { ...look, scale: look.scale * 1.35 });
-    });
+    // Egy ellenséges csapatot a vezére jelöl.
+    this.groupFigures = groupsOn(this.state, this.state.map).map((item) => draw(item, enemies[getGroup(this.state, item.id).leader].look));
     const put = (item, figure) => {
       this.placeFigure(figure, item);
       return { ...item, figure };
@@ -355,10 +352,11 @@ export class MapScene extends Phaser.Scene {
 
   // Felkiáltójel jelzi, ha a szereplőnek új mondanivalója van, zsák a boltosokat.
   createNpc(characterId) {
-    const figure = createFigure(this, characters[characterId].look);
+    const { look } = characters[characterId];
+    const figure = createFigure(this, look);
     const isShop = Boolean(shops[characterId]);
     if (isShop || dialogueOf(this.state, characterId).hasNews) {
-      figure.add(this.add.text(0, -60, isShop ? '💰' : '!', { fontFamily: 'sans-serif', fontSize: '30px', fontStyle: 'bold', color: '#ffd166', stroke: '#1b1f2a', strokeThickness: 6 }).setOrigin(0.5));
+      figure.add(this.add.text(0, -(look.height ?? 44) - 16, isShop ? '💰' : '!', { fontFamily: 'sans-serif', fontSize: '30px', fontStyle: 'bold', color: '#ffd166', stroke: '#1b1f2a', strokeThickness: 6 }).setOrigin(0.5));
     }
     return figure;
   }

@@ -1,9 +1,11 @@
+import { MONSTERS, drawMonster } from './monsters.js';
 import { FRAME, POSES, drawPerson } from './people.js';
 
 // A megrajzolt képeket itt kapja meg a Phaser. Minden kép csak egyszer készül el.
 
 const IDLE_SPEED = 1.8; // képkocka másodpercenként
 const WALK_SPEED = 9;
+const HIT_SPEED = 9;
 
 // frames: egyforma méretű Pixels képek; a neveik 0, 1, 2...
 export function addPixels(scene, key, frames) {
@@ -18,18 +20,24 @@ export function addPixels(scene, key, frames) {
   return key;
 }
 
-// A figura egyik oldalának képei és mozgásai. look: { race, role, isShade },
-// side: 'front' vagy 'back'. Csak akkor készül el, amikor először kell, mert a
-// rajzolás időbe telik. A mozgások neve a visszaadott név és „-idle” vagy „-walk”.
-export function addPerson(scene, look, side) {
-  const sheet = `person-${look.race}-${look.role}${look.isShade ? '-shade' : ''}-${side}`;
+// A figura egyik oldalának képei és mozgásai. art: { race, role, id, isShade, isUnarmed }
+// vagy { monster }, side: 'front' vagy 'back' (az árnyaknak csak elölről van
+// képük). Csak akkor készül el, amikor először kell, mert a rajzolás időbe
+// telik. A mozgások neve a visszaadott név és „-idle”, „-walk” vagy „-hit”.
+export function addFigure(scene, art, side) {
+  const { monster, race, role, id, isShade, isUnarmed } = art;
+  const sheet = monster ? `monster-${monster}` : `person-${race}-${id ?? role}${isShade ? '-shade' : ''}${isUnarmed ? '-unarmed' : ''}-${side}`;
   if (scene.textures.exists(sheet)) return sheet;
-  addPixels(scene, sheet, POSES.map((pose) => drawPerson({ ...look, isBack: side === 'back' }, pose)));
-  for (const [name, frameRate] of [['idle', IDLE_SPEED], ['walk', WALK_SPEED]]) {
+  addPixels(scene, sheet, POSES.map((pose) => (monster ? drawMonster(monster, pose) : drawPerson({ ...art, isBack: side === 'back' }, pose))));
+  for (const [name, frameRate, repeat] of [['idle', IDLE_SPEED, -1], ['walk', WALK_SPEED, -1], ['hit', HIT_SPEED, 0]]) {
     const frames = POSES.flatMap((pose, frame) => (pose.name.startsWith(name) ? [{ key: sheet, frame }] : []));
-    scene.anims.create({ key: `${sheet}-${name}`, frames, frameRate, repeat: -1 });
+    scene.anims.create({ key: `${sheet}-${name}`, frames, frameRate, repeat });
   }
   return sheet;
 }
 
-export const PERSON_ORIGIN = { x: (FRAME.footX + 0.5) / FRAME.width, y: (FRAME.footY + 0.5) / FRAME.height };
+// Hol van a képen a figura talpa (0..1), és milyen széles az árnyéka.
+export function figureShape({ monster }) {
+  const { frame, shadow } = monster ? MONSTERS[monster] : { frame: FRAME, shadow: 30 };
+  return { x: (frame.footX + 0.5) / frame.width, y: (frame.footY + 0.5) / frame.height, shadow };
+}

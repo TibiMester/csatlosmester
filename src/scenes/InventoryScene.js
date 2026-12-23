@@ -83,7 +83,7 @@ export class InventoryScene extends Phaser.Scene {
       const y = Math.floor(i / TEAM.cols) * TEAM.cellH;
       const { name, look } = getCreature(this.state, id);
       const icons = Object.values(equipment[id] ?? {}).map((itemId) => items[itemId].icon);
-      const figure = createFigure(this, { ...look, scale: look.scale * 0.8 }).setPosition(x + 26, y + 54);
+      const figure = createFigure(this, look).setPosition(x + 26, y + 54);
       view.add([
         this.cell(x, y, TEAM.cellW, TEAM.cellH, id === this.creatureId ? COLORS.selected : null, () => {
           this.creatureId = id;

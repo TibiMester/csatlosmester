@@ -11,6 +11,12 @@ const TEXT_LEFT = 78; // eddig tart a beszélő képe
 const TREE_SCALE = 1.4; // a beszélő fák mérete, így fér a lombjuk a szöveg mellé
 const CHOICE_KEYS = ['ONE', 'TWO', 'THREE'];
 
+// A beszélő kétszeres méretben látszik, de a nagyok így nem férnének be.
+function portraitScale({ tree, height = 0, scale = 1 }) {
+  if (tree) return TREE_SCALE;
+  return height > 70 ? 1 : 2 * Math.sqrt(scale);
+}
+
 // Párbeszéd a megállított térkép fölött. Koppintásra jön a következő mondat, a
 // végén gombokkal lehet választani.
 export class DialogueScene extends Phaser.Scene {
@@ -68,7 +74,7 @@ export class DialogueScene extends Phaser.Scene {
     const { name, look } = describeSpeaker(this.state, this.lines[index][0]);
     this.nameLabel.setText(name);
     this.figure?.destroy();
-    this.figure = createFigure(this, { ...look, scale: look.tree ? TREE_SCALE : 2 * Math.sqrt(look.scale ?? 1) }).setDepth(1);
+    this.figure = createFigure(this, { ...look, art: look.art && { ...look.art, isUnarmed: true }, scale: portraitScale(look) }).setDepth(1);
     this.layout();
   }
 

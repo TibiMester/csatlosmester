@@ -1,38 +1,42 @@
+import { MONSTERS } from './art/monsters.js';
+
+const monsterLook = (monster) => ({ scale: 1, height: MONSTERS[monster].height, art: { monster } });
+
 // Az ellenfelek adatai. A stats mezők magyarázata a battle/battle.js fájlban van.
 export const enemies = {
   whelp: {
     name: 'Kis árny',
-    look: { body: 0x3a2450, head: 0xff7d95, scale: 0.85 },
+    look: monsterLook('whelp'),
     stats: { life: 110, damage: 12, attackTime: 1, range: 1, moveTime: 0.45 },
   },
   shadow: {
     name: 'Árny',
-    look: { body: 0x2b1040, head: 0xff4d6d, scale: 1.1 },
+    look: monsterLook('shadow'),
     stats: { life: 220, damage: 18, attackTime: 1, range: 1, moveTime: 0.45 },
   },
   shadowArcher: {
     name: 'Árnyíjász',
-    look: { body: 0x4a1f4f, head: 0xff9f45, scale: 0.95 },
+    look: monsterLook('shadowArcher'),
     stats: { life: 120, damage: 14, attackTime: 1.2, range: 4, moveTime: 0.5 },
   },
   hound: {
     name: 'Árnyfarkas',
-    look: { body: 0x1c1c2e, head: 0xffe14d, scale: 0.9 },
+    look: monsterLook('hound'),
     stats: { life: 190, damage: 20, attackTime: 0.8, range: 1, moveTime: 0.22 },
   },
   lord: {
     name: 'Sötétmarok',
-    look: { body: 0x14061f, head: 0xff1f3d, scale: 1.7 },
+    look: monsterLook('lord'),
     stats: { life: 1250, damage: 40, attackTime: 1.3, range: 1, moveTime: 0.6, ability: 'whirl' },
   },
   morvan: {
     name: 'Morvan',
-    look: { body: 0x0c0716, head: 0xe8dcff, scale: 1.75 },
+    look: monsterLook('morvan'),
     stats: { life: 1500, damage: 42, attackTime: 1.2, range: 1, moveTime: 0.5, ability: 'whirl' },
   },
   gatekeeper: {
     name: 'Kapuőr',
-    look: { body: 0x1a1030, head: 0xc77dff, scale: 1.45 },
+    look: monsterLook('gatekeeper'),
     stats: { life: 520, damage: 24, attackTime: 1.2, range: 1, moveTime: 0.6, ability: 'wall' },
   },
 };
