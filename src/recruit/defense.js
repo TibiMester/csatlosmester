@@ -1,3 +1,5 @@
+import { advanceTime, createTrialState, isOver, ramp, updatePhase } from './phases.js';
+
 // A „Vállvetve” próba szabályai, rajzolás nélkül.
 // A lény az aréna közepén (0, 0) van, az árnyak a szélről indulnak felé.
 export const ARENA_RADIUS = 200;
@@ -7,11 +9,6 @@ const HERO_SPEED = 230;
 const CREATURE_RADIUS = 45; // ennél közelebb a hős nem mehet a lényhez, meg kell kerülnie
 const TOUCH_DISTANCE = 28; // ennyire kell megközelíteni egy árnyat, hogy eltűnjön
 const HIT_DISTANCE = 24; // ennyire közelről sebzi meg az árny a lényt
-
-// A próba ennyi másodpercig tart. A bizalom ezalatt telik meg.
-const DURATION = 20;
-const STAND_AT = 10; // ekkor áll fel a lény, és kezd segíteni
-const FINAL_AT = 15; // innen számít utolsó rohamnak
 
 // Az árnyak véletlen irányból, egyesével jönnek, és folyamatosan gyorsulnak:
 // START az első, END az utolsó pillanat értéke.
@@ -24,12 +21,8 @@ const SLAM_COOLDOWN = 1.2;
 
 export function createDefense() {
   return {
-    phase: 'alone', // alone -> together -> final -> won vagy lost
-    life: MAX_LIFE,
-    time: 0,
-    trust: 0, // 0-100
+    ...createTrialState(MAX_LIFE),
     hero: { x: 0, y: 60 },
-    shadows: [],
     spawnTimer: 0.3,
     slamTimer: 0,
   };
@@ -39,10 +32,9 @@ export function createDefense() {
 // hogy a képernyő megjeleníthesse.
 export function stepDefense(state, direction, dt, random = Math.random) {
   const events = [];
-  if (state.phase === 'won' || state.phase === 'lost') return events; // már vége
+  if (isOver(state)) return events;
 
-  state.time = Math.min(DURATION, state.time + dt);
-  state.trust = (state.time / DURATION) * 100;
+  advanceTime(state, dt);
   moveHeroInArena(state.hero, direction, dt);
   spawnShadows(state, dt, random);
   if (state.phase !== 'alone') slam(state, dt, events);
@@ -61,20 +53,8 @@ export function stepDefense(state, direction, dt, random = Math.random) {
     return true;
   });
 
-  const next = nextPhase(state);
-  if (next !== state.phase) {
-    state.phase = next;
-    events.push({ type: next });
-  }
+  updatePhase(state, events);
   return events;
-}
-
-function nextPhase({ life, time }) {
-  if (life === 0) return 'lost';
-  if (time >= DURATION) return 'won';
-  if (time >= FINAL_AT) return 'final';
-  if (time >= STAND_AT) return 'together';
-  return 'alone';
 }
 
 function moveHeroInArena(hero, direction, dt) {
@@ -90,15 +70,14 @@ function spawnShadows(state, dt, random) {
   state.spawnTimer -= dt;
   if (state.spawnTimer > 0) return;
 
-  const progress = state.time / DURATION;
   const angle = random() * Math.PI * 2;
-  const speed = START.speed + (END.speed - START.speed) * progress;
+  const speed = ramp(state, START.speed, END.speed);
   state.shadows.push({
     x: Math.cos(angle) * ARENA_RADIUS,
     y: Math.sin(angle) * ARENA_RADIUS,
     speed: speed * (0.85 + random() * 0.3), // nem mind egyforma gyors
   });
-  state.spawnTimer += START.interval + (END.interval - START.interval) * progress;
+  state.spawnTimer += ramp(state, START.interval, END.interval);
 }
 
 function moveShadow(shadow, dt) {

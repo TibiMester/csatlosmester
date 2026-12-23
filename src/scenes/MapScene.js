@@ -65,7 +65,7 @@ export class MapScene extends Phaser.Scene {
     this.updateRecruitButton();
   }
 
-  // Újrarajzolja a térképen látható lényeket és a csapat létszámát.
+  // Újrarajzolja a térképen látható lényeket és a csapat névsorát.
   refreshCreatures() {
     for (const { figure } of this.creatureFigures) figure.destroy();
     this.creatureFigures = visibleCreatures(this.state).map((creature) => {
@@ -73,7 +73,8 @@ export class MapScene extends Phaser.Scene {
       this.placeFigure(figure, creature);
       return { ...creature, figure };
     });
-    this.teamLabel.setText(`Csatlósok: ${this.state.team.length}`);
+    const names = this.state.team.map((id) => creatures[id].name);
+    this.teamLabel.setText(`Csatlósok: ${names.join(', ') || 'még nincs'}`);
   }
 
   updateRecruitButton() {
@@ -104,7 +105,7 @@ export class MapScene extends Phaser.Scene {
 
   layout() {
     const { width, height } = this.scale;
-    this.teamLabel.setPosition(width / 2, 28);
+    this.teamLabel.setPosition(width / 2, 28).setWordWrapWidth(width - 24);
     this.message.setPosition(width / 2, 64).setWordWrapWidth(width - 24);
     this.recruitButton.setPosition(width / 2, height - 50);
   }
