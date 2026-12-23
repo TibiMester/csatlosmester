@@ -7,9 +7,13 @@ const TOYS = ['toyArcher', 'toyDrummer', 'toyKnight'];
 const WALLS = ['wallNorth', 'wallEast', 'wallSouth'];
 const MEMORIES = ['memoryStorm', 'memoryOwls', 'memoryYes'];
 const TREES = ['treeStorm', 'treeOwls', 'treeYes'];
+const LANTERNS = ['lanternWest', 'lanternEast', 'lanternSouth'];
+const GOOD_MUSHROOMS = ['mushroomBlue', 'mushroomWhite', 'mushroomSpotted'];
+const BAD_MUSHROOMS = ['mushroomSinging', 'mushroomStaring'];
+const TUSI = 'tusi'; // Morvan sündisznója
 const HUNT_GOAL = 3;
-// Merre érdemes menni a következő fényért? A többi föld története később jön.
-const LANDS = { orc: 'a Vérpusztán', dwarf: 'Mélykőben', forest: 'a Suttogó-erdőben' };
+// Merre érdemes menni a következő fényért?
+const LANDS = { orc: 'a Vérpusztán', dwarf: 'Mélykőben', forest: 'a Suttogó-erdőben', night: 'a Holdlápon' };
 
 // Felsorolás: a, b és c.
 const listOf = (words) => words.join(', ').replace(/, ([^,]*)$/, ' és $1');
@@ -26,6 +30,7 @@ export const quests = {
     stages: {
       lands: {
         task({ story }) {
+          if (story.lights.length === 4) return 'Mind a négy fény ég! Beszélj Orsóval a Hajnalvárban!';
           const waiting = Object.keys(LANDS).filter((race) => !story.lights.includes(race));
           const hint = waiting.length > 0 ? ` Várnak rád ${listOf(waiting.map((race) => LANDS[race]))}.` : '';
           return `Nyerd el a négy nép bizalmát! Fények: ${story.lights.length}/4.${hint}`;
@@ -38,11 +43,11 @@ export const quests = {
     stages: {
       clans: {
         task: (state) =>
-          `Hallgasd meg a másik törzsfőnököt is: ${hasFlag(state, 'bograHeard') ? 'Urg a puszta keleti' : 'Bogra a puszta nyugati'} táborában él.`,
+          `Hallgasd meg a másik törzsfőnököt is: ${hasFlag(state, 'bograHeard') ? 'Urg a puszta délkeleti' : 'Bogra a puszta északnyugati'} táborában él.`,
         isDone: (state) => hasFlag(state, 'bograHeard') && hasFlag(state, 'urgHeard'),
         next: 'thieves',
       },
-      thieves: { task: () => 'A nyomok északra vezetnek. Győzd le a Dobtolvajokat!', isDone: beaten('drumThieves'), next: 'drum' },
+      thieves: { task: () => 'A nyomok északkeletre vezetnek. Győzd le a Dobtolvajokat!', isDone: beaten('drumThieves'), next: 'drum' },
       drum: { task: () => 'Nálad van a Nagy Dob. Döntsd el, kié legyen: vidd el Bogrához vagy Urghoz!' },
       ritual: {
         task: () => 'A dobszó előcsalta az árnyakat. Védd meg a dobkört a puszta közepén!',
@@ -61,13 +66,13 @@ export const quests = {
         next: 'horrors',
       },
       horrors: {
-        task: () => 'Élnek még odabent! De a Tárnarémek a kopogásra gyűlnek. Győzd le őket Mélykő északkeleti termében!',
+        task: () => 'Élnek még odabent! De a Tárnarémek a kopogásra gyűlnek. Győzd le őket Mélykő keleti termében!',
         isDone: beaten('mineHorrors'),
         next: 'choice',
       },
-      choice: { task: () => 'Menj a befalazott járathoz Mélykő délnyugati sarkában, és beszélj a hanggal a fal mögött!' },
+      choice: { task: () => 'Menj a befalazott járathoz Mélykő nyugati sarkában, és beszélj a hanggal a fal mögött!' },
       letter: { task: () => 'Vidd el Samu üzenetét a testvérének, Kopoginak!' },
-      breach: { task: () => 'Leomlott a fal, árnyak törtek ki. Győzd le őket a délnyugati teremben!', isDone: beaten('wallShadows'), next: 'freed' },
+      breach: { task: () => 'Leomlott a fal, árnyak törtek ki. Győzd le őket a nyugati teremben!', isDone: beaten('wallShadows'), next: 'freed' },
       freed: { task: () => 'Kiszabadultak! Beszélj Samuval a leomlott falnál.' },
       closed: { task: () => 'A fal zárva maradt. Mondd el Borbálának!' },
     },
@@ -87,11 +92,24 @@ export const quests = {
         next: 'gnawers',
       },
       gnawers: {
-        task: () => 'A Lombrágók falják fel az emlékező leveleket. Győzd le őket az erdő délnyugati részén!',
+        task: () => 'A Lombrágók falják fel az emlékező leveleket. Győzd le őket az erdő nyugati részén!',
         isDone: beaten('leafEaters'),
         next: 'oldest',
       },
       oldest: { task: () => 'Az erdő emlékezik. Beszélj az Ősfával az erdő közepén!' },
+    },
+  },
+  mistDead: {
+    name: 'A köd lakói',
+    stages: {
+      lanterns: {
+        task: (state) =>
+          `Vidd el a holdlángot a tűztől a Holdláp három lámpásához, mielőtt kialszik! Ég: ${found(state, LANTERNS)}/3.`,
+        isDone: (state) => found(state, LANTERNS) === LANTERNS.length,
+        next: 'walkers',
+      },
+      walkers: { task: () => 'A fény felébresztette a Ködjárókat. Győzd le őket a délnyugati szigeten!', isDone: beaten('mistWalkers'), next: 'shade' },
+      shade: { task: () => 'Oszlik a köd, és valaki vár rád az északi szigeten. Beszélj vele!' },
     },
   },
   toySoldiers: {
@@ -109,7 +127,7 @@ export const quests = {
     name: 'Parázs hazatalál',
     stages: {
       escort: {
-        task: () => 'Kísérd haza Parázst Mélykő nyugati termébe, a nagyanyjához! Árnyak közelébe nem megy.',
+        task: () => 'Kísérd haza Parázst Mélykő északnyugati termébe, a nagyanyjához! Árnyak közelébe nem megy.',
         isDone: (state) => found(state, ['minerHome']) === 1,
         next: 'home',
       },
@@ -128,6 +146,25 @@ export const quests = {
     name: 'Makk Marci világot lát',
     stages: {
       travel: { task: () => 'Makk Marci előreszaladt: vár rád a Hajnalvárban, a Vérpusztán és Mélykőben is. Döntsd el, hol ülteted el!' },
+    },
+  },
+  ferryRiddles: {
+    name: 'A révész rejtvényei',
+    stages: {
+      first: { task: () => 'Fejtsd meg Fakó, a révész három rejtvényét a Holdlápon! Megvan: 0/3.' },
+      second: { task: () => 'Fejtsd meg Fakó, a révész három rejtvényét a Holdlápon! Megvan: 1/3.' },
+      third: { task: () => 'Fejtsd meg Fakó, a révész három rejtvényét a Holdlápon! Megvan: 2/3.' },
+    },
+  },
+  dreamSoup: {
+    name: 'Álomleves',
+    stages: {
+      gather: {
+        task: (state) => `Szedj három gombát a Holdlápon! Csak az jó, amelyik horkol. Megvan: ${found(state, GOOD_MUSHROOMS)}/3.`,
+        isDone: (state) => found(state, GOOD_MUSHROOMS) === GOOD_MUSHROOMS.length,
+        next: 'soup',
+      },
+      soup: { task: () => 'Megvan a három horkoló gomba. Vidd el őket Kondérnak, az álomszakácsnak!' },
     },
   },
   deadLetters: {
@@ -227,6 +264,18 @@ export function questLog(state) {
     isMain: Boolean(quests[id].isMain),
     task: isDone(id) ? null : describeTask(state, id),
   }));
+}
+
+// Került-e rossz gomba is az álomlevesbe?
+export function hasBadMushroom(state) {
+  return found(state, BAD_MUSHROOMS) > 0;
+}
+
+// Ki vár a hősre a ködben? A legutóbb elesett csatlós azonosítója, akitől még
+// nem búcsúzott el, utánuk Tüsi, végül null.
+export function waitingShade(state) {
+  const isWaiting = (id) => !hasFlag(state, `farewell:${id}`);
+  return state.dead.filter(isWaiting).at(-1) ?? (isWaiting(TUSI) ? TUSI : null);
 }
 
 // Áll-e még a mélykői téglafal?

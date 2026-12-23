@@ -1,4 +1,5 @@
 import { races } from '../battle/races.js';
+import { getCreature } from '../gameState.js';
 
 const ORC = races.orc.color;
 const DWARF = races.dwarf.color;
@@ -25,6 +26,11 @@ export const characters = {
   pitypang: { name: 'Pitypang', look: { body: 0xf2d64b, head: FOREST, scale: 0.7 } },
   marci: { name: 'Makk Marci', look: { body: 0xc08a4a, head: 0x6b4a2a, scale: 0.55 } },
   marciTree: { name: 'Marci, a tölgyecske', look: { body: 0x8a6a45, head: 0x8fcf5a, scale: 0.7, tree: true } },
+  rege: { name: 'Rege, a ködőrző', look: { body: 0x47407a, head: races.night.color, scale: 1.05 } },
+  fako: { name: 'Fakó, a révész', look: { body: 0x59616e, head: races.night.color, scale: 1.15 } },
+  konder: { name: 'Kondér, álomszakács', look: { body: 0xe8e4d8, head: races.night.color, scale: 0.95 } },
+  mistShade: { name: 'Egy alak a ködben', look: { body: 0x9fb4cc, head: 0xdbe8f5, alpha: 0.6 } },
+  tusi: { name: 'Tüsi, a sündisznó', look: { body: 0x7a5c44, head: 0xc9a07a, scale: 0.5, alpha: 0.75 } },
   morvan: { name: 'Morvan levele', look: { body: 0x3a2a55, head: 0xf2e3c9, scale: 1.2 } },
 
   // Boltosok (shops.js).
@@ -36,3 +42,14 @@ export const characters = {
 
   csimbok: { name: 'Csimbók', look: { body: 0xc98f3a, head: ORC, scale: 0.7 } },
 };
+
+const FALLEN = 'fallen:'; // így szólal meg egy elesett csatlós: fallen:grum
+
+export const fallenSpeaker = (id) => `${FALLEN}${id}`;
+
+// Egy beszélő neve és kinézete. Az elesettek halványan látszanak.
+export function describeSpeaker(state, id) {
+  if (!id.startsWith(FALLEN)) return characters[id];
+  const { name, look } = getCreature(state, id.slice(FALLEN.length));
+  return { name, look: { ...look, alpha: 0.65 } };
+}

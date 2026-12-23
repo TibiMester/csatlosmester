@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { updateStory } from '../quests.js';
-import { characters } from '../story/characters.js';
+import { describeSpeaker } from '../story/characters.js';
 import { dialogueOf } from '../story/dialogues.js';
 import { createFigure, createLabel } from '../ui/widgets.js';
 
@@ -65,7 +65,7 @@ export class DialogueScene extends Phaser.Scene {
   showLine(index) {
     this.index = index;
     this.letters = 0;
-    const { name, look } = characters[this.lines[index][0]];
+    const { name, look } = describeSpeaker(this.state, this.lines[index][0]);
     this.nameLabel.setText(name);
     this.figure?.destroy();
     this.figure = createFigure(this, { ...look, scale: look.tree ? TREE_SCALE : 2 * Math.sqrt(look.scale ?? 1) }).setDepth(1);

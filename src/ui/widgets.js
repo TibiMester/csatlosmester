@@ -34,8 +34,8 @@ export function createButton(scene, text, onPress, key = 'E') {
 }
 
 // Ideiglenes figura: árnyék, test és fej. A (0, 0) pont a talpa.
-// tree: beszélő fa, body a törzse, head a lombja.
-export function createFigure(scene, { body, head, scale = 1, tree = false }) {
+// tree: beszélő fa, body a törzse, head a lombja. alpha: átlátszóság.
+export function createFigure(scene, { body, head, scale = 1, tree = false, alpha = 1 }) {
   if (tree) return createTreeFigure(scene, { body, head }).setScale(scale);
   return scene.add
     .container(0, 0, [
@@ -43,7 +43,8 @@ export function createFigure(scene, { body, head, scale = 1, tree = false }) {
       scene.add.rectangle(0, -15, 16, 26, body),
       scene.add.circle(0, -34, 8, head),
     ])
-    .setScale(scale);
+    .setScale(scale)
+    .setAlpha(alpha);
 }
 
 function createTreeFigure(scene, { body, head }) {

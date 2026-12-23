@@ -11,7 +11,7 @@
  "tilewidth": 64,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 7,
+ "nextobjectid": 20,
  "properties": [
   {
    "name": "name",
@@ -305,6 +305,355 @@
     },
     {
      "id": 5,
+     "name": "rege",
+     "type": "npc",
+     "point": true,
+     "x": 592,
+     "y": 592,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 6,
+     "name": "moonfire",
+     "type": "spot",
+     "point": true,
+     "x": 720,
+     "y": 624,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "mistDead"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "lanterns"
+      },
+      {
+       "name": "flame",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Nálad a holdláng! Siess vele egy lámpáshoz!"
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "lanternWest",
+     "type": "spot",
+     "point": true,
+     "x": 272,
+     "y": 368,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "mistDead"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "lanterns"
+      },
+      {
+       "name": "needsFlame",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Ég az északi lámpás! A köd mélyén valaki felkapta a fejét."
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "name": "lanternEast",
+     "type": "spot",
+     "point": true,
+     "x": 1072,
+     "y": 432,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "mistDead"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "lanterns"
+      },
+      {
+       "name": "needsFlame",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Ég a keleti lámpás! Lépteket hallasz a víz felől."
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "lanternSouth",
+     "type": "spot",
+     "point": true,
+     "x": 208,
+     "y": 752,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "mistDead"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "lanterns"
+      },
+      {
+       "name": "needsFlame",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Ég a nyugati lámpás! Valaki a távolban nevet: hazatalált."
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "mistShade",
+     "type": "npc",
+     "point": true,
+     "x": 208,
+     "y": 464,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "mistDead"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "shade,done"
+      },
+      {
+       "name": "mist",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "fako",
+     "type": "npc",
+     "point": true,
+     "x": 944,
+     "y": 368,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 12,
+     "name": "konder",
+     "type": "npc",
+     "point": true,
+     "x": 1008,
+     "y": 848,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 13,
+     "name": "mushroomBlue",
+     "type": "pickup",
+     "point": true,
+     "x": 752,
+     "y": 208,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "dreamSoup"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "gather"
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "value": "Kék gomba: halkan horkol"
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "name": "mushroomWhite",
+     "type": "pickup",
+     "point": true,
+     "x": 1136,
+     "y": 816,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "dreamSoup"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "gather"
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "value": "Fehér gomba: horkol és fütyül"
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "mushroomSpotted",
+     "type": "pickup",
+     "point": true,
+     "x": 368,
+     "y": 880,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "dreamSoup"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "gather"
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "value": "Pöttyös gomba: mélyen horkol"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "mushroomSinging",
+     "type": "pickup",
+     "point": true,
+     "x": 1104,
+     "y": 336,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "dreamSoup"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "gather"
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "value": "Kék gomba: halkan énekel"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "mushroomStaring",
+     "type": "pickup",
+     "point": true,
+     "x": 592,
+     "y": 688,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "dreamSoup"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "gather"
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "value": "Pöttyös gomba: téged bámul"
+      }
+     ]
+    },
+    {
+     "id": 18,
      "name": "nema",
      "type": "npc",
      "point": true,
@@ -317,12 +666,12 @@
      "properties": []
     },
     {
-     "id": 6,
+     "id": 19,
      "name": "goldNight",
      "type": "chest",
      "point": true,
-     "x": 1008,
-     "y": 400,
+     "x": 976,
+     "y": 464,
      "width": 0,
      "height": 0,
      "rotation": 0,

@@ -1,0 +1,23 @@
+// Mit mond a Holdláp ködében egy elesett csatlós, amikor a hős újra látja.
+export const farewells = {
+  grum: 'Emlékszel, amikor először álltam eléd pajzsnak? Féltem. Azóta sem voltam bátrabb senki mellett.',
+  dorka: 'Mögöttem biztonságban voltál. Ez volt az egyetlen dolog, amit ígértem. Ugye betartottam?',
+  bagoly: 'Végre becsukhatom a szemem. Te is aludj néha, mester!',
+  tusko: 'Tuskó nem fáj már. Tuskó barát maradt. Ez a fontos, nem?',
+  vadoc: 'Az utolsó pörgésem volt a legszebb! Láttad? Mondd, hogy láttad!',
+  poroly: 'Itt nincs mit laposra verni. Csend van. Tudod, meglepően jó a csend.',
+  csorba: 'A pengém kicsorbult, de a szívem nem. Azt nálad hagytam.',
+  villam: 'Lassíts egy kicsit, hős! Én mindig rohantam, és alig néztem körül. Te nézz körül helyettem is!',
+  szilka: 'Egy nyilam a levegőben maradt. Ha hullócsillagot látsz, az lesz az.',
+  szikra: 'Bumm! ...Bocsánat. Csak meg akartalak nevettetni. Olyan szomorúan nézel.',
+  homaly: 'Egész életemben azt akartam, hogy ne lássanak. De örülök, hogy te megláttál.',
+  tegez: 'Hagytam pár nyilat a többieknek. Oszd el igazságosan, jó?',
+  morzsa: 'Nem hagytál a sötétben. Most sem vagyok ott. Nézd, itt is világítok!',
+  huhog: 'Mondtam, hogy a szellemek kedvelnek téged. Most már első kézből tudom.',
+  zsalya: 'Erre a sebre nincs füvem, mester. De az idő jó orvos. Lassú, de jó.',
+  pilacs: 'Együtt fényesebben égtünk. A te lángod viszont ég tovább. Vigyázz rá!',
+  nesz: 'Most az egyszer hallanod kell, hogy itt vagyok. Pszt. Ennyi. Itt vagyok.',
+  tovis: 'Nem jövök neked többé semmivel. Kvittek vagyunk. ...Na jó. Barátok vagyunk.',
+  surran: 'Pislogtál, és már nem voltam ott. Sajnálom. Ezt a trükköt nem akartam.',
+  kosza: 'Egyedül jártam, mielőtt találkoztunk. A végén viszont nem voltam egyedül. Köszönöm.',
+};

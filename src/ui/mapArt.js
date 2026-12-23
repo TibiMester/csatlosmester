@@ -171,6 +171,24 @@ export function createSpot(scene) {
   return scene.add.container(0, 0, [ring]);
 }
 
+// Holdlámpás: kialudva szürke, meggyújtva kéken ragyog.
+export function createLantern(scene, isLit) {
+  const parts = [
+    scene.add.ellipse(0, 0, 24, 12, 0x000000, 0.35),
+    scene.add.rectangle(0, -18, 5, 36, 0x3a3f55),
+    scene.add.rectangle(0, -42, 16, 18, isLit ? 0xbfe6ff : 0x565c70).setStrokeStyle(2, 0x3a3f55),
+  ];
+  if (isLit) parts.unshift(scene.add.circle(0, -42, 30, 0x9fd8ff, 0.25));
+  return scene.add.container(0, 0, parts);
+}
+
+// Holdtűz, és a hős kezében vitt láng.
+export function createMoonfire(scene) {
+  const flame = scene.add.triangle(0, -14, 0, 28, 10, 0, 20, 28, 0x9fd8ff);
+  scene.tweens.add({ targets: flame, scaleY: 0.75, duration: 300, yoyo: true, repeat: -1 });
+  return scene.add.container(0, 0, [flame, scene.add.circle(0, -7, 5, 0xffffff, 0.8)]);
+}
+
 // Téglafal a befalazott járat előtt.
 export function createWall(scene) {
   const wall = scene.add.container(0, 0, [scene.add.rectangle(0, -20, 84, 56, 0x5a4a3c)]);

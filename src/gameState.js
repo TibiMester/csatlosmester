@@ -6,7 +6,7 @@ import { levelOf } from './levels.js';
 import { START_MAP, maps } from './maps/index.js';
 import { isWalkable } from './movement.js';
 import { removePotion } from './potions.js';
-import { countRoaming, createStory, hasFlag, isRevealed, updateStory } from './quests.js';
+import { countRoaming, createStory, hasFlag, isRevealed, updateStory, waitingShade } from './quests.js';
 import { MAX_THREAT, createRoaming, roamingGroup } from './roaming.js';
 
 const ROAMING_ID = 'roaming';
@@ -249,12 +249,18 @@ export function spotsOn(state, mapId) {
   return maps[mapId].spots.filter((place) => isUnfound(state, place));
 }
 
+// A lámpások mindig látszanak: { name, col, row, isLit }.
+export function lanternsOn(state, mapId) {
+  return maps[mapId].spots.filter(({ needsFlame }) => needsFlame).map((place) => ({ ...place, isLit: state.story.found.includes(place.name) }));
+}
+
 function isUnfound(state, place) {
   return !state.story.found.includes(place.name) && isRevealed(state, place);
 }
 
 export function npcsOn(state, mapId) {
-  return maps[mapId].npcs.filter((place) => isRevealed(state, place));
+  // A ködben (mist) csak akkor áll valaki, ha van kitől búcsúzni.
+  return maps[mapId].npcs.filter((place) => isRevealed(state, place) && (!place.mist || waitingShade(state)));
 }
 
 // A küldetések csapatai nem számítanak, mert döntéstől függ, megjelennek-e.

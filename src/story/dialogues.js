@@ -1,11 +1,13 @@
 import { creatures } from '../creatures.js';
 import { addPotion, potions } from '../potions.js';
-import { addFlag, hasFlag, reward, setStage, stageOf, updateStory } from '../quests.js';
+import { addFlag, hasBadMushroom, hasFlag, reward, setStage, stageOf, updateStory, waitingShade } from '../quests.js';
+import { fallenSpeaker } from './characters.js';
+import { farewells } from './farewells.js';
 
 // A párbeszédek. Szereplőnként egy lista: mindig az első érvényes (when)
 // beszélgetés jön, ezért a legáltalánosabb van a végén.
 //   lines: ki mit mond, [szereplő, szöveg] párok vagy függvény, ami ilyet ad.
-//   choices: a végén választható válaszok: { text, lines, effect }.
+//   choices: a végén választható válaszok: { text, lines, effect }, vagy függvény.
 //   effect: ez történik a végén. A visszaadott szöveg megjelenik a térképen.
 //   hasNews: felkiáltójel látszik a szereplő fölött.
 
@@ -112,6 +114,119 @@ function decideMemory(state, { flag, item, xp = 3, gold = 0, text }) {
   return `Fellobbant az erdei nép fénye! Minden csatlósod +${xp} TP\nJutalom: ${text}`;
 }
 
+// Aki a ködben vár: egy elesett csatlós, vagy ha már mindenkitől elbúcsúzott a
+// hős (vagy senki sem halt meg), Tüsi, Morvan sündisznója.
+function shadeLines(state) {
+  const id = waitingShade(state);
+  if (id === 'tusi') {
+    return [
+      ['tusi', 'Hm. Nem te vagy az. Húsz éve várok itt a gazdámra. Tüsi vagyok, sündisznó.'],
+      ['tusi', 'Morvannak hívják. Mindig visszajött értem. Egyszer három napig keresett, esőben.'],
+      ['hero', 'Ő most... nagyon messze jár, Tüsi.'],
+      ['tusi', 'Tudom. Látom innen a tornyát. De aki egyszer három napig keresett, arra érdemes várni.'],
+    ];
+  }
+  const speaker = fallenSpeaker(id);
+  return [
+    ['hero', `${creatures[id].name}? Te vagy az?`],
+    [speaker, farewells[id]],
+    [speaker, 'A köd hamarosan felszáll, és én vele. Mit mondasz nekem, mester?'],
+  ];
+}
+
+// A fő küldetés vége: bármit mond a hős, az éjnép látja, hogy szembe mert nézni
+// a veszteséggel. Az Árnyvárban számítani fog.
+function meetShade(state, { flag, item, xp = 3, gold = 0, text }) {
+  addFlag(state, flag);
+  addFlag(state, `farewell:${waitingShade(state)}`);
+  setStage(state, 'mistDead', 'done');
+  state.story.lights.push('night');
+  reward(state, { item, xp, gold });
+  return `Fellobbant az éjnép fénye! Minden csatlósod +${xp} TP\nJutalom: ${text}`;
+}
+
+function shadeChoices(state) {
+  const isTusi = waitingShade(state) === 'tusi';
+  const speaker = isTusi ? 'tusi' : fallenSpeaker(waitingShade(state));
+  return [
+    {
+      text: isTusi ? 'Nem kell tovább várnod. Menj békével!' : 'Köszönöm, hogy mellettem voltál. Menj békével!',
+      lines: [
+        [speaker, isTusi ? 'Lehet. De ha látod, mondd meg neki, hogy nem haragszom. Megígéred?' : 'Én köszönöm, mester. Vigyázz a többiekre! És magadra is.'],
+        ['rege', 'Látod, milyen könnyű lett? Nem az tartotta itt, hogy elment. Hanem hogy nem volt búcsú.'],
+      ],
+      effect: (now) => meetShade(now, { flag: 'mistFarewell', item: 'farewellCandle', text: 'Búcsúmécses' }),
+    },
+    {
+      text: 'Ne menj el! Gyere velem, így is!',
+      lines: [
+        [speaker, isTusi ? 'A ködön túl én csak emlék vagyok. De egy marék ködöt elvihetsz. Hátha megismeri a szagomat.' : 'Az nem én lennék, mester. Csak a hiányom, az én arcommal. De egy marék ködöt elvihetsz belőlem.'],
+        ['rege', 'Vigyázz vele! Morvan is egyetlen marék köddel kezdte.'],
+      ],
+      effect: (now) => meetShade(now, { flag: 'mistKept', item: 'mistHandful', text: 'Marék köd' }),
+    },
+    {
+      text: isTusi ? 'Bocsáss meg neki, kérlek!' : 'Bocsáss meg! Az én hibám volt.',
+      lines: [
+        [speaker, isTusi ? 'Megbocsátani? Neki? Ő az én emberem. Azon nincs mit megbocsátani.' : 'Én választottam, hogy melléd állok. Ezt ne vedd el tőlem! Nincs mit megbocsátani.'],
+        ['rege', 'A csatlósaid hallották. Nézd, hogy kihúzták magukat!'],
+      ],
+      effect: (now) => meetShade(now, { flag: 'mistForgiven', xp: 5, gold: 40, text: '40 arany' }),
+    },
+  ];
+}
+
+// Fakó rejtvényei. right: a jó válasz sorszáma, nullától számolva.
+const RIDDLES = {
+  first: {
+    question: 'Minél többet veszel el belőle, annál nagyobb lesz. Mi az?',
+    answers: ['A torta', 'A gödör', 'A kincsesláda'],
+    right: 1,
+    next: 'second',
+  },
+  second: {
+    question: 'Fényben mindenhová követ, sötétben elhagy. Mi az?',
+    answers: ['Az árnyékom', 'A hűséges kutya', 'A hold'],
+    right: 0,
+    next: 'third',
+  },
+  third: {
+    question: 'Nem látod, nem fogod meg, mégis addig él, akit elveszítettél, amíg ezt őrzöd. Mi az?',
+    answers: ['A sírköve', 'A kardja', 'Az emléke'],
+    right: 2,
+    next: 'done',
+  },
+};
+
+function riddle(stageName) {
+  const { question, answers, right, next } = RIDDLES[stageName];
+  const isLast = next === 'done';
+  return {
+    when: stage('ferryRiddles', stageName),
+    hasNews: true,
+    lines: [['fako', question]],
+    choices: answers.map((text, index) =>
+      index === right
+        ? {
+            text,
+            lines: isLast
+              ? [
+                  ['fako', 'Az emléke... Igen. Húsz éve teszem fel ezt a rejtvényt. Te vagy az első, aki nem a sírkövet mondta.'],
+                  ['fako', 'Tessék, az érmém. Aki ezt viseli, azt egyszer visszahozom a túlpartról. Ingyen.'],
+                ]
+              : [['fako', 'Hm! Ez az. Nem is vagy olyan buta, mint amilyennek a csizmád mutat. Jöhet a következő?']],
+            effect(state) {
+              setStage(state, 'ferryRiddles', next);
+              if (!isLast) return 'Jó válasz! Beszélj újra Fakóval a következő rejtvényért!';
+              reward(state, { item: 'ferryCoin', xp: 1, gold: 20 });
+              return 'Jutalom: A révész érméje, 20 arany, és minden csatlósod +1 TP';
+            },
+          }
+        : { text, lines: [['fako', 'Nem. De semmi baj, a ladik nem siet, és én sem. Gondolkodj még!']] },
+    ),
+  };
+}
+
 // Makk Marci három földön is vár, de csak egy helyre ültetheti el a játékos.
 const ACORN_PLACES = {
   castle: { flag: 'acornCastle', says: 'Micsoda falak! Itt sosem fújna el a szél. Bár a kő kicsit kemény. Itt maradjak?', gold: 50 },
@@ -168,6 +283,25 @@ export const dialogues = {
         ['orso', 'Húsz éve csak az Árnyurat látom, ha rá gondolok. Köszönöm, hogy visszahoztad azt a fiút, legalább nekem.'],
       ],
       effect: (state) => addFlag(state, 'orsoForest'),
+    },
+    {
+      when: (state) => state.story.lights.includes('night') && !hasFlag(state, 'orsoNight') && Boolean(stageOf(state, 'fourLights')),
+      hasNews: true,
+      lines: [
+        ['orso', 'Voltál a ködben. Látom a szemeden. Én húsz éve nem merek odamenni.'],
+        ['orso', 'Morvan minden éjjel ott ült azután a csata után. A halottai mind hazaengedték volna. Ő nem engedte el őket.'],
+      ],
+      effect: (state) => addFlag(state, 'orsoNight'),
+    },
+    {
+      when: (state) => state.story.lights.length === 4 && !hasFlag(state, 'orsoAll') && Boolean(stageOf(state, 'fourLights')),
+      hasNews: true,
+      lines: [
+        ['orso', 'Mind a négy fény ég! Nézd a szilánkot... úgy ragyog, mint régen a Hajnalkő.'],
+        ['orso', 'Érzed, hogy remeg a padló? Az Árnyvár kapuja mozdul. Még nem nyílt ki, de már tudja, hogy jössz.'],
+        ['orso', 'Készülj fel! Odabent nemcsak árnyak várnak. Ott van ő is. Az, aki egyszer a barátom volt.'],
+      ],
+      effect: (state) => addFlag(state, 'orsoAll'),
     },
     {
       when: (state) => !stageOf(state, 'fourLights'),
@@ -255,8 +389,8 @@ export const dialogues = {
         return updateStory(state) ?? 'A levél célba ért.';
       },
     },
-    { when: stage('warDrum', 'clans'), lines: [['bogra', 'Beszélj Urggal, ha annyira akarsz. Keletre van a tábora. De ne fogadj el tőle levest!']] },
-    { when: stage('warDrum', 'thieves'), lines: [['bogra', 'Északon farkasok üvöltenek, pedig ott nem élnek farkasok. Ha ott a dob, hozd vissza!']] },
+    { when: stage('warDrum', 'clans'), lines: [['bogra', 'Beszélj Urggal, ha annyira akarsz. Délkeletre van a tábora. De ne fogadj el tőle levest!']] },
+    { when: stage('warDrum', 'thieves'), lines: [['bogra', 'Északkeleten farkasok üvöltenek, pedig ott nem élnek farkasok. Ha ott a dob, hozd vissza!']] },
     { when: stage('warDrum', 'ritual'), lines: [['bogra', 'A dobkörnél vannak, a puszta közepén! Siess!']] },
     { when: () => true, lines: [['bogra', 'Hallod? Két törzs, egy ütem. Az unokám szerint Urg egész jól dobol. Én ezt nem mondtam.']] },
   ],
@@ -279,13 +413,13 @@ export const dialogues = {
         ['urg', 'Ülj le, idegen. Leves? Nem? Mindenki ezt mondja.'],
         ...(hasOrc(state) ? [['urg', 'Látom, ork is van a társaid között. Jó. Az orkok nem követnek akárkit.']] : []),
         ['urg', 'Bogra népe elvitte a Nagy Dobot, aztán ránk fogta. Ravasz. Nem hittem volna, hogy telik tőle.'],
-        ['urg', 'A nyomokat is megtaláltam: négy mancs, mély karmok, észak felé. Bizonyára farkasokat tartanak.'],
+        ['urg', 'A nyomokat is megtaláltam: négy mancs, mély karmok, északkelet felé. Bizonyára farkasokat tartanak.'],
         ['hero', 'Vagy árnyfarkasokat. Azok nem az orkoknak dolgoznak.'],
       ],
       effect: (state) => hearClan(state, 'urgHeard'),
     },
-    { when: stage('warDrum', 'clans'), lines: [['urg', 'Bogra nyugaton táborozik. Ha kiabál, az azt jelenti, hogy kedvel. Ha nem kiabál, fuss.']] },
-    { when: stage('warDrum', 'thieves'), lines: [['urg', 'Észak felé, a sziklák mögött. Vigyél elég társat, és mindet hozd is vissza.']] },
+    { when: stage('warDrum', 'clans'), lines: [['urg', 'Bogra északnyugaton táborozik. Ha kiabál, az azt jelenti, hogy kedvel. Ha nem kiabál, fuss.']] },
+    { when: stage('warDrum', 'thieves'), lines: [['urg', 'Északkelet felé, a sziklák mögött. Vigyél elég társat, és mindet hozd is vissza.']] },
     { when: stage('warDrum', 'ritual'), lines: [['urg', 'Az árnyak a dobkörnél gyűlnek, középen. Most dől el, mit ér a szavad.']] },
     { when: () => true, lines: [['urg', 'Bogra tegnap megkóstolta a levesemet. Azóta nem láttuk. Biztosan ízlett neki.']] },
   ],
@@ -318,7 +452,7 @@ export const dialogues = {
         return 'Jutalom: 70 arany, és minden csatlósod +1 TP';
       },
     },
-    { when: () => true, lines: [['vida', 'Jó vadászatot! És ha eltévednél: a kastély kapuja északon van, a sült szalonnám délen.']] },
+    { when: () => true, lines: [['vida', 'Jó vadászatot! És ha eltévednél: a kastély kapuja északkeleten van, a sült szalonnám délen.']] },
   ],
 
   borbala: [
@@ -338,7 +472,7 @@ export const dialogues = {
         return 'Új küldetés: A befalazottak';
       },
     },
-    { when: stage('walledIn', 'listen'), lines: [['borbala', 'Északon, keleten és délen vékony a kő. Sárga fényt látsz majd a padlón.']] },
+    { when: stage('walledIn', 'listen'), lines: [['borbala', 'Északkeleten, délkeleten és délnyugaton vékony a kő. Sárga fényt látsz majd a padlón.']] },
     {
       when: stage('walledIn', 'horrors'),
       lines: [['borbala', 'Kopogtak? Hát élnek... De a kopogás a Tárnarémeket is odavonzza. Amíg azok élnek, falat bontani öngyilkosság.']],
@@ -347,7 +481,7 @@ export const dialogues = {
       when: (state) => ['choice', 'letter'].includes(stageOf(state, 'walledIn')),
       lines: [['borbala', 'Ha kinyitod a falat, kétszáz életet teszel kockára hétért. Ha nem nyitod ki... akkor te is tudni fogod, milyen így aludni.']],
     },
-    { when: stage('walledIn', 'breach'), lines: [['borbala', 'Leomlott a fal! Minden csákányt a délnyugati terembe! Menj, én is hozom a lámpákat!']] },
+    { when: stage('walledIn', 'breach'), lines: [['borbala', 'Leomlott a fal! Minden csákányt a nyugati terembe! Menj, én is hozom a lámpákat!']] },
     { when: stage('walledIn', 'freed'), lines: [['borbala', 'Beszélj Samuval. Én még... még keresem a szavakat, amiket mondanom kell nekik.']] },
     {
       when: stage('walledIn', 'closed'),
@@ -392,7 +526,7 @@ export const dialogues = {
       lines: [['kopogi', 'Nem haragszom rád. Csak már nem kopogok. Tudod, ha senki sem kopog vissza, az csak zaj.']],
     },
     { when: stage('walledIn', 'done'), lines: [['kopogi', 'Samu egész éjjel mesélt. Hétszer elmondta ugyanazt. Nyolcadszorra is meghallgatnám.']] },
-    { when: stage('walledIn', 'breach'), lines: [['kopogi', 'Siess a délnyugati terembe! Samu ott van!']] },
+    { when: stage('walledIn', 'breach'), lines: [['kopogi', 'Siess a nyugati terembe! Samu ott van!']] },
     { when: stage('walledIn', 'freed'), lines: [['kopogi', 'Kiszabadultak! Beszélj Samuval, én addig főzök. Hét adagot. Tizennégyet!']] },
     {
       when: () => true,
@@ -431,7 +565,7 @@ export const dialogues = {
           ],
           effect(state) {
             setStage(state, 'walledIn', 'letter');
-            return 'Vidd el Samu üzenetét Kopoginak, a nyugati terembe!';
+            return 'Vidd el Samu üzenetét Kopoginak, az északnyugati terembe!';
           },
         },
         {
@@ -484,7 +618,7 @@ export const dialogues = {
       hasNews: true,
       lines: [
         ['parazs', 'Állj! Ki vagy? Én nem tévedtem el! Csak... a bánya máshova tette a házunkat.'],
-        ['parazs', 'Üllőke a nagyanyám, a páncélműves, a nyugati teremben. Hazakísérsz? Árnyak közelébe viszont nem megyek!'],
+        ['parazs', 'Üllőke a nagyanyám, a páncélműves, az északnyugati teremben. Hazakísérsz? Árnyak közelébe viszont nem megyek!'],
       ],
       effect(state) {
         setStage(state, 'lostMiner', 'escort');
@@ -561,7 +695,7 @@ export const dialogues = {
     },
     { when: stage('lostNames', 'memories'), lines: [['moha', 'Az emlékek fényét a kis térképen is látod. Az erdő messzire fújta őket, de ki sosem.']] },
     { when: stage('lostNames', 'trees'), lines: [['moha', 'Hallgasd meg a fákat, mielőtt nevet adsz nekik! A küldetésnaplóba felírtam, mit suttogtak az emlékek.']] },
-    { when: stage('lostNames', 'gnawers'), lines: [['moha', 'A nevük megvan, de a Lombrágók újra éhesek. Délnyugaton tanyáznak. Vigyázz, sokan vannak!']] },
+    { when: stage('lostNames', 'gnawers'), lines: [['moha', 'A nevük megvan, de a Lombrágók újra éhesek. Nyugaton tanyáznak. Vigyázz, sokan vannak!']] },
     { when: stage('lostNames', 'oldest'), lines: [['moha', 'Az Ősfa megszólalt! Húsz éve nem hallottam a hangját. Menj, téged hív!']] },
     { when: () => true, lines: [['moha', 'Ma reggel Huhogó elmesélte ugyanazt a viccet háromszor. Bagolyul. Életem legszebb reggele volt.']] },
   ],
@@ -726,6 +860,116 @@ export const dialogues = {
     },
   ],
 
+  rege: [
+    {
+      when: (state) => !stageOf(state, 'mistDead'),
+      hasNews: true,
+      lines: [
+        ['rege', 'Lassan lépj, idegen! A ködben mindenki azt látja, akit elveszített.'],
+        ['rege', 'Először örültünk neki. Aztán a népem fele kiment a ködbe a halottaihoz, és nem jött haza vacsorázni. Se másnap.'],
+        ['hero', 'Hogyan hozhatjuk vissza őket?'],
+        ['rege', 'A három régi lámpás hazavezetné őket. De csak holdláng gyújtja meg, és az hamar kialszik. Szaladj vele a tűztől!'],
+      ],
+      effect(state) {
+        setStage(state, 'mistDead', 'lanterns');
+        return 'Új küldetés: A köd lakói';
+      },
+    },
+    {
+      when: stage('mistDead', 'lanterns'),
+      lines: [['rege', 'Vedd a lángot a holdtűzből, itt a szigeten, és fuss! Egy lámpás északon, egy keleten, egy nyugaton vár. Minden lámpás új erőt ad a lángnak.']],
+    },
+    { when: stage('mistDead', 'walkers'), lines: [['rege', 'Hazafelé tartanak! De a Ködjárók is meglátták a fényt. A délnyugati szigetről jönnek. Állítsd meg őket!']] },
+    { when: stage('mistDead', 'shade'), lines: [['rege', 'Oszlik a köd. Az északi szigeten áll valaki. Nem a miénk. Téged vár.']] },
+    {
+      when: (state) => state.dead.some((id) => !hasFlag(state, `farewell:${id}`)),
+      lines: [['rege', 'Valaki megint vár rád az északi szigeten. Ne félj tőle! Csak el akar köszönni.']],
+    },
+    { when: () => true, lines: [['rege', 'Tegnap este mindenki hazajött vacsorára. Tettünk egy üres tányért is az asztalra. Nem szomorúságból. Csak hogy tudják: hiányoznak.']] },
+  ],
+
+  mistShade: [
+    { when: stage('mistDead', 'shade'), hasNews: true, lines: shadeLines, choices: shadeChoices },
+    {
+      when: () => true,
+      hasNews: true,
+      lines(state) {
+        const id = waitingShade(state);
+        if (id === 'tusi') return [...shadeLines(state), ['hero', 'Ha látom, átadom neki, hogy vársz.'], ['tusi', 'Köszönöm. És mondd neki, hogy nem haragszom.']];
+        const speaker = fallenSpeaker(id);
+        return [
+          ['hero', `${creatures[id].name}...`],
+          [speaker, farewells[id]],
+          ['hero', 'Köszönöm, hogy mellettem voltál. Nem felejtelek el.'],
+          [speaker, 'Akkor nincs mitől félnem. Jó utat, mester!'],
+        ];
+      },
+      effect(state) {
+        const id = waitingShade(state);
+        addFlag(state, `farewell:${id}`);
+        return id === 'tusi' ? 'Tüsi üzenetét elviszed Morvannak.' : `Elbúcsúztál tőle: ${creatures[id].name}.`;
+      },
+    },
+  ],
+
+  fako: [
+    {
+      when: (state) => !stageOf(state, 'ferryRiddles'),
+      hasNews: true,
+      lines: [
+        ['fako', 'Fakó vagyok, a révész. Egy ideje nincs utasom, hála neked és a hidaknak. Unatkozom.'],
+        ['fako', 'Van három rejtvényem. Aki mindet megfejti, az tőlem kap valamit, amit pénzért nem adok. Állod?'],
+      ],
+      effect(state) {
+        setStage(state, 'ferryRiddles', 'first');
+        return 'Új küldetés: A révész rejtvényei\nBeszélj újra Fakóval az első rejtvényért!';
+      },
+    },
+    riddle('first'),
+    riddle('second'),
+    riddle('third'),
+    { when: () => true, lines: [['fako', 'Kitaláltam egy negyediket is, de arra én sem tudom a választ. Pont ezért jó.']] },
+  ],
+
+  konder: [
+    {
+      when: (state) => !stageOf(state, 'dreamSoup'),
+      hasNews: true,
+      lines: [
+        ['konder', 'Pszt! Halkan! Végre elaludt a szomszéd. Kondér vagyok, álomlevest főzök azoknak, akik félnek elaludni.'],
+        ['konder', 'Három gomba kell bele. De jól figyelj: csak az jó, amelyik horkol! Az éneklőstől mindenki táncolna reggelig.'],
+      ],
+      effect(state) {
+        setStage(state, 'dreamSoup', 'gather');
+        return 'Új küldetés: Álomleves';
+      },
+    },
+    { when: stage('dreamSoup', 'gather'), lines: [['konder', 'Hajolj közel a gombához, mielőtt letéped! Ha horkol, jöhet. Ha énekel vagy téged bámul, hagyd ott!']] },
+    {
+      when: stage('dreamSoup', 'soup'),
+      hasNews: true,
+      lines: (state) =>
+        hasBadMushroom(state)
+          ? [
+              ['konder', 'Három horkoló... és ez itt mi? Ez énekel! Vagy bámul! Kóstoltad már a táncoló levest?'],
+              ['konder', 'Na mindegy. Kiveszem belőle. Aki ma éjjel nem alszik, az legalább jól szórakozik.'],
+            ]
+          : [
+              ['konder', 'Horr... pfű... Tökéletes! Mind a három mélyen alszik. Ilyen finom álomleves még sosem volt!'],
+              ['konder', 'Tessék, neked is teszek félre a ködből, amiben főztem. Két üveggel, mert ügyes voltál.'],
+            ],
+      effect(state) {
+        setStage(state, 'dreamSoup', 'done');
+        reward(state, { xp: 1, gold: 45 });
+        if (hasBadMushroom(state)) return 'Jutalom: 45 arany, és minden csatlósod +1 TP';
+        addPotion(state, 'mistBrew');
+        addPotion(state, 'mistBrew');
+        return 'Jutalom: 45 arany, 2 Ködital, és minden csatlósod +1 TP';
+      },
+    },
+    { when: () => true, lines: [['konder', 'Horr... pfű... Mi? Nem aludtam! Csak kóstoltam.']] },
+  ],
+
   csimbok: [
     {
       when: (state) => !stageOf(state, 'toySoldiers'),
@@ -761,6 +1005,7 @@ export const dialogues = {
 // Mit mond most ez a szereplő?
 export function dialogueOf(state, characterId) {
   const dialogue = dialogues[characterId].find(({ when }) => when(state));
-  const { lines } = dialogue;
-  return { ...dialogue, lines: typeof lines === 'function' ? lines(state) : lines };
+  const { lines, choices } = dialogue;
+  const resolve = (value) => (typeof value === 'function' ? value(state) : value);
+  return { ...dialogue, lines: resolve(lines), choices: resolve(choices) };
 }

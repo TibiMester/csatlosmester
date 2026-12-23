@@ -13,10 +13,11 @@ import valley from './valley.json' with { type: 'json' };
 //   chest: láda, a neve a benne lévő tárgy az items.js-ből, vagy gold: ennyi
 //   arany van benne.
 //   npc: szereplő, a neve a story/characters.js-ből. hidden: nem látszik a kis
-//   térképen, mert elbújt.
+//   térképen, mert elbújt. mist: csak akkor látszik, ha van kitől búcsúzni.
 //   pickup: felvehető küldetéstárgy, title a felirata.
 //   spot: elérendő hely, text jelenik meg, amikor a hős odaér. withCompanion:
-//   a kísért szereplőnek is oda kell érnie.
+//   a kísért szereplőnek is oda kell érnie. flame: itt lehet holdlángot venni.
+//   needsFlame: lámpás, csak holdlánggal gyújtható meg.
 //   quest és stage: ha van, csak a küldetés ezen szakaszaiban látszik.
 //   flag: csak akkor látszik, ha ez a döntés vagy esemény megtörtént.
 //   wall: a befalazott járat téglafala, amíg áll.

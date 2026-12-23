@@ -253,6 +253,38 @@ export const items = {
     },
   },
 
+  farewellCandle: {
+    name: 'Búcsúmécses',
+    slot: 'charm',
+    icon: '🕯️',
+    text: 'A csatát 40 pontos pajzzsal kezdi, és másodpercenként az életereje 1%-át gyógyítja.',
+    apply(fighter) {
+      fighter.shield += 40;
+      fighter.regen += 0.01;
+    },
+  },
+  mistHandful: {
+    name: 'Marék köd',
+    slot: 'charm',
+    icon: '🌫️',
+    text: 'Az első 2 találat elsuhan mellette, és +10% sebzés.',
+    apply(fighter) {
+      fighter.dodges += 2;
+      fighter.damage *= 1.1;
+    },
+  },
+  ferryCoin: {
+    name: 'A révész érméje',
+    slot: 'charm',
+    icon: '🪙',
+    text: 'Csatánként egyszer 15% életerővel megmenti a haláltól. +5% életerő.',
+    apply(fighter) {
+      fighter.rescue = Math.max(fighter.rescue, 0.15);
+      fighter.maxLife *= 1.05;
+      fighter.life = fighter.maxLife;
+    },
+  },
+
   // Ezek boltokban kaphatók.
   travelBoots: {
     name: 'Vándorbakancs',

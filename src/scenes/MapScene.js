@@ -1,9 +1,10 @@
 import * as Phaser from 'phaser';
 import { createCompanion, followHero } from '../companion.js';
+import { FLAME_TIME, burnDown } from '../flame.js';
 import { enemies } from '../enemies.js';
 import {
   allGroupsDefeated, chestsOn, completeState, createGameState, finishBattle, flee, getCreature, getGroup, groupsOn,
-  hasLivingCreature, npcsOn, openChest, pickupsOn, recruit, returnCreatures, spotsOn, travel, updateRoaming, wildOn,
+  hasLivingCreature, lanternsOn, npcsOn, openChest, pickupsOn, recruit, returnCreatures, spotsOn, travel, updateRoaming, wildOn,
 } from '../gameState.js';
 import { gridToScreen } from '../iso.js';
 import { items } from '../items.js';
@@ -16,7 +17,7 @@ import { characters } from '../story/characters.js';
 import { dialogueOf } from '../story/dialogues.js';
 import { Controls } from '../ui/Controls.js';
 import { Minimap } from '../ui/Minimap.js';
-import { createChest, createGround, createPickup, createPortal, createScenery, createSpot, createWall } from '../ui/mapArt.js';
+import { createChest, createGround, createPickup, createPortal, createScenery, createLantern, createMoonfire, createSpot, createWall } from '../ui/mapArt.js';
 import { HERO_LOOK, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const HERO_SPEED = 170; // képernyőpont másodpercenként
@@ -87,6 +88,11 @@ export class MapScene extends Phaser.Scene {
     this.pickupFigures = [];
     this.spotFigures = [];
     this.wallFigures = [];
+    this.lanternFigures = [];
+    this.flame = 0; // ennyi másodpercig ég még a holdláng a hős kezében
+    this.flameFigure = createMoonfire(this).setPosition(16, -14).setVisible(false);
+    this.flameLabel = createLabel(this, '', 16, '#bfe6ff').setScrollFactor(1).setPosition(0, -62);
+    this.hero.add([this.flameFigure, this.flameLabel]);
     this.refreshFigures();
     this.updateButtons();
 
@@ -125,6 +131,7 @@ export class MapScene extends Phaser.Scene {
     }
 
     this.moveCompanion(seconds);
+    this.burnFlame(seconds);
     this.checkSpots();
     for (const id of returnCreatures(this.state, this.heroPos)) {
       this.refreshFigures();
@@ -163,13 +170,36 @@ export class MapScene extends Phaser.Scene {
     this.placeFigure(this.companionFigure, this.companion);
   }
 
+  // A hős kezében égő holdláng fogy, és egyszer kialszik.
+  burnFlame(seconds) {
+    if (this.flame === 0) return;
+    this.setFlame(burnDown(this.flame, seconds));
+    if (this.flame === 0) this.showMessage('Kialudt a holdláng. Vegyél újat a holdtűznél, a középső szigeten!');
+  }
+
+  setFlame(seconds) {
+    this.flame = seconds;
+    this.flameFigure.setVisible(seconds > 0);
+    this.flameLabel.setText(seconds > 0 ? `${Math.ceil(seconds)}` : '');
+  }
+
   // Odaért-e a hős egy küldetés helyére?
   checkSpots() {
     const isNear = (a, b, reach) => Math.hypot(a.col - b.col, a.row - b.row) <= reach;
     const spot = this.spotFigures.find((place) => isNear(place, this.heroPos, place.withCompanion ? COMPANION_REACH : SPOT_REACH));
     if (!spot || (spot.withCompanion && !isNear(spot, this.companion, COMPANION_REACH))) return;
+    if (spot.flame) {
+      if (this.flame === 0) this.showMessage(spot.text);
+      this.setFlame(FLAME_TIME);
+      return;
+    }
+    if (spot.needsFlame) {
+      if (this.flame === 0) return;
+      this.setFlame(FLAME_TIME); // a lámpás fényénél újra erőre kap
+    }
     this.state.story.found.push(spot.name);
     const task = updateStory(this.state);
+    if (spot.needsFlame && task) this.setFlame(0); // mindhárom lámpás ég
     this.save();
     this.refreshFigures();
     this.showMessage(`${spot.text}${task ? `\n${task}` : ''}`);
@@ -264,7 +294,7 @@ export class MapScene extends Phaser.Scene {
   refreshFigures() {
     for (const { figure } of [
       ...this.creatureFigures, ...this.groupFigures, ...this.chestFigures, ...this.npcFigures, ...this.pickupFigures,
-      ...this.spotFigures, ...this.wallFigures,
+      ...this.spotFigures, ...this.wallFigures, ...this.lanternFigures,
     ]) figure.destroy();
     const draw = (item, look) => {
       const figure = createFigure(this, look);
@@ -283,7 +313,8 @@ export class MapScene extends Phaser.Scene {
     };
     this.chestFigures = chestsOn(this.state, this.state.map).map((chest) => put(chest, createChest(this)));
     this.pickupFigures = pickupsOn(this.state, this.state.map).map((pickup) => put(pickup, createPickup(this)));
-    this.spotFigures = spotsOn(this.state, this.state.map).map((spot) => put(spot, createSpot(this)));
+    this.spotFigures = spotsOn(this.state, this.state.map).map((spot) => put(spot, spot.flame ? createMoonfire(this).setScale(2) : createSpot(this)));
+    this.lanternFigures = lanternsOn(this.state, this.state.map).map((lantern) => put(lantern, createLantern(this, lantern.isLit)));
     this.wallFigures = (isWallStanding(this.state) ? this.map.walls : []).map((wall) => put(wall, createWall(this)));
     this.refreshCompanion();
     this.npcFigures = npcsOn(this.state, this.state.map).map((npc) => put(npc, this.createNpc(npc.name)));
