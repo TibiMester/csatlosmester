@@ -3,6 +3,7 @@ import { creatures } from '../creatures.js';
 import { ArcheryTrial } from '../recruit/ArcheryTrial.js';
 import { DefenseTrial } from '../recruit/DefenseTrial.js';
 import { LightTrial } from '../recruit/LightTrial.js';
+import { SneakTrial } from '../recruit/SneakTrial.js';
 import { WhirlTrial } from '../recruit/WhirlTrial.js';
 import { HERO_LOOK, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
@@ -14,6 +15,7 @@ const TRIALS = {
   archery: ArcheryTrial,
   light: LightTrial,
   whirl: WhirlTrial,
+  sneak: SneakTrial,
 };
 
 // Toborzás. Ami minden próbában közös, az itt van: a bevezető, a csíkok, a
@@ -39,10 +41,11 @@ export class RecruitScene extends Phaser.Scene {
     this.creatureFigure.setPosition(this.trial.creaturePos.x, this.trial.creaturePos.y);
     this.heroFigure = createFigure(this, HERO_LOOK);
     this.figures = this.add.container(0, 0, [this.creatureFigure, this.heroFigure]);
-    this.arena = this.add.container(0, 0, [...this.trial.background, this.figures]).setDepth(-1);
+    const { background, foreground = [] } = this.trial;
+    this.arena = this.add.container(0, 0, [...background, this.figures, ...foreground]).setDepth(-1);
 
     this.bars = this.add.graphics();
-    this.trustLabel = createLabel(this, 'Bizalom', 14);
+    this.trustLabel = createLabel(this, this.trial.progressLabel ?? 'Bizalom', 14);
     this.lifeLabel = createLabel(this, this.trial.lifeLabel ?? `${name} életereje`, 14);
     this.banner = createLabel(this, texts.intro, 18);
     this.button = createButton(this, texts.accept, () => this.start());
@@ -98,11 +101,11 @@ export class RecruitScene extends Phaser.Scene {
     this.trial.end();
 
     if (won) {
-      this.tweens.add({ targets: figure, ...this.placeBesideHero(figure), duration: 700 });
+      this.tweens.add({ targets: figure, ...this.placeBesideHero(figure), angle: 0, alpha: 1, duration: 700 });
       this.banner.setText(`${texts.joins}\n${name} mostantól a csatlósod!`);
     } else {
       this.tweens.add({ targets: figure, angle: 0, x: this.trial.width / 2, y: figure.y - 200, alpha: 0, duration: 900 });
-      this.banner.setText(`${name} elmenekült.\nEgy idő múlva máshol bukkan fel újra.`);
+      this.banner.setText(`${texts.lost ?? `${name} elmenekült.`}\nEgy idő múlva máshol bukkan fel újra.`);
     }
 
     // Kis szünet, hogy a kapkodó ujj ne nyomja meg véletlenül a gombot.
@@ -129,7 +132,7 @@ export class RecruitScene extends Phaser.Scene {
   }
 
   drawBars() {
-    const { state, maxLife } = this.trial;
+    const { state, maxLife, progress = state.trust / 100 } = this.trial;
     const width = Math.min(170, this.scale.width / 2 - 24);
     const center = this.scale.width / 2;
     const g = this.bars.clear();
@@ -137,7 +140,7 @@ export class RecruitScene extends Phaser.Scene {
       g.fillStyle(0x000000, 0.5).fillRect(x, 34, width, 12);
       g.fillStyle(color).fillRect(x, 34, width * ratio, 12);
     };
-    bar(center - width - 8, state.trust / 100, 0xffd166);
+    bar(center - width - 8, progress, 0xffd166);
     bar(center + 8, state.life / maxLife, 0xe5534b);
     this.trustLabel.setPosition(center - width / 2 - 8, 20);
     this.lifeLabel.setPosition(center + width / 2 + 8, 20);

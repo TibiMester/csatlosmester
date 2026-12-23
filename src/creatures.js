@@ -76,4 +76,23 @@ export const creatures = {
     ],
     returnWhen: { type: 'time', seconds: 120 },
   },
+  nesz: {
+    name: 'Nesz',
+    role: 'orgyilkos',
+    trial: 'sneak',
+    look: { body: 0x7b4fb0, head: 0xd3b8f5, scale: 1 },
+    texts: {
+      intro: 'Neszt elfogták! Szerezd meg az 5 kulcsot,\nés kerüld az őrök sárga fénycsóváját.',
+      accept: 'Kiszabadítom!',
+      start: 'Az őröket csak kikerülni lehet!',
+      lost: 'Az őrök elhurcolták Neszt.',
+      joins: '„Úgy jársz, mint az árnyék. Veled tartok!”',
+    },
+    spots: [
+      { col: 8.5, row: 15.5 },
+      { col: 18.5, row: 1.5 },
+      { col: 1.5, row: 17.5 },
+    ],
+    returnWhen: { type: 'time', seconds: 180 },
+  },
 };
