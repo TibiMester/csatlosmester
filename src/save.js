@@ -4,14 +4,26 @@
 //   1. növeld a SAVE_VERSION értékét,
 //   2. írj egy átalakítást a MIGRATIONS listába a régi verziószám alá,
 //   3. próbáld ki egy régi mentéssel.
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 const KEY = 'csatlosmester-mentes';
 const BACKUP_KEY = 'csatlosmester-hibas-mentes';
 
-// Régi verzió -> átalakítás a következő verzióra. Például a 2-es verziónál:
-// 1: (data) => ({ ...data, state: { ...data.state, gold: 0 } }),
-const MIGRATIONS = {};
+// Régi verzió -> átalakítás a következő verzióra. A kész átalakításokat ne
+// módosítsd: a régi mentések felépítése már nem változik.
+const MIGRATIONS = {
+  // 2: véletlen fajok és helyek. Az első öt csatlós megtartja a régi faját, a
+  // többit és a térképet a completeState tölti ki.
+  1: ({ state: { spotIndex, ...state }, heroPos }) => ({
+    heroPos,
+    state: {
+      ...state,
+      races: { grum: 'orc', vadoc: 'orc', szilka: 'forest', morzsa: 'forest', nesz: 'night' },
+      wild: [],
+      formation: [],
+    },
+  }),
+};
 
 // data: { state, heroPos }. Igazat ad vissza, ha sikerült menteni.
 export function saveGame(data, storage = window.localStorage) {

@@ -1,104 +1,51 @@
-// A toborozható lények adatai.
-// trial: a kasztjához illő próba (a lista a scenes/RecruitScene.js fájlban van).
-// stats: a harci értékei (a mezők magyarázata a battle/battle.js fájlban van).
-// spots: ahol a térképen felbukkanhat (sorban halad rajtuk, ha elmenekül).
-// returnWhen: mikor bukkan fel újra egy elrontott próba után.
+import { races } from './battle/races.js';
+import { roles } from './roles.js';
+
+// Az összes toborozható csatlós. A kasztjuk rögzített, a fajuk játékonként
+// véletlen (a gameState.js osztja ki).
+// tweak: miben tér el a kasztja átlagától (1.15 = 15%-kal több). Az
+// attackTime két ütés közti idő, ott a kisebb szám a jobb.
+// joins: ezt mondja, amikor csatlakozik.
 export const creatures = {
-  grum: {
-    name: 'Grum',
-    role: 'tank',
-    trial: 'defense',
-    look: { body: 0x6b7f3a, head: 0x9bb356, scale: 1.4 },
-    stats: { life: 390, damage: 14, attackTime: 1.2, range: 1, moveTime: 0.5, ability: 'wall' },
-    texts: {
-      intro: 'Grum megsebesült, és árnyak közelednek!\nFuss az árnyaknak, hogy elűzd őket.',
-      accept: 'Megvédem!',
-      start: 'Védd meg!',
-      joins: '„Megvédtél. Veled tartok!”',
-    },
-    spots: [
-      { col: 12.5, row: 8.5 },
-      { col: 3.5, row: 14.5 },
-      { col: 16.5, row: 4.5 },
-    ],
-    returnWhen: { type: 'time', seconds: 120 },
-  },
-  szilka: {
-    name: 'Szilka',
-    role: 'távolsági',
-    trial: 'archery',
-    look: { body: 0x4f9fc4, head: 0xbfe9ff, scale: 1.1 },
-    stats: { life: 120, damage: 28, attackTime: 1.0, range: 4, moveTime: 0.45, ability: 'pierce' },
-    texts: {
-      intro: 'Szilkát, az íjászt árnyak kerítették be!\nKoppints az árnyakra, hogy lelődd őket.',
-      accept: 'Segítek!',
-      start: 'Célozz pontosan!',
-      joins: '„Jó szemed van. Veled tartok!”',
-    },
-    spots: [
-      { col: 4.5, row: 7.5 },
-      { col: 17.5, row: 15.5 },
-      { col: 6.5, row: 18.5 },
-    ],
-    returnWhen: { type: 'time', seconds: 120 },
-  },
-  morzsa: {
-    name: 'Morzsa',
-    role: 'támogató',
-    trial: 'light',
-    look: { body: 0xe58fb8, head: 0xffd9ec, scale: 0.9 },
-    stats: { life: 150, damage: 8, attackTime: 1.1, range: 3, moveTime: 0.45, ability: 'heal' },
-    texts: {
-      intro: 'Morzsa, az erdei szellem fénye kialvóban!\nGyűjts neki szikrákat, és kerüld az árnyakat.',
-      accept: 'Hozok fényt!',
-      start: 'Ne hagyd kialudni a fényét!',
-      joins: '„Nem hagytál a sötétben. Veled tartok!”',
-    },
-    spots: [
-      { col: 13.5, row: 15.5 },
-      { col: 2.5, row: 1.5 },
-      { col: 18.5, row: 8.5 },
-    ],
-    returnWhen: { type: 'time', seconds: 180 },
-  },
-  vadoc: {
-    name: 'Vadóc',
-    role: 'közelharcos',
-    trial: 'whirl',
-    look: { body: 0xd9822b, head: 0xffc58a, scale: 1.25 },
-    stats: { life: 255, damage: 24, attackTime: 1.0, range: 1, moveTime: 0.4, ability: 'whirl' },
-    texts: {
-      intro: 'Csald magadhoz az árnyakat, aztán\nemeld fel az ujjad: pörgés! (Gépen: szóköz)',
-      accept: 'Kardot elő!',
-      start: 'Várd ki, amíg közel érnek!',
-      together: 'Vadóc feláll, és veled pörög!',
-      joins: '„Micsoda forgószél! Veled tartok!”',
-    },
-    spots: [
-      { col: 5.5, row: 12.5 },
-      { col: 10.5, row: 2.5 },
-      { col: 13.5, row: 18.5 },
-    ],
-    returnWhen: { type: 'time', seconds: 120 },
-  },
-  nesz: {
-    name: 'Nesz',
-    role: 'orgyilkos',
-    trial: 'sneak',
-    look: { body: 0x7b4fb0, head: 0xd3b8f5, scale: 1 },
-    stats: { life: 150, damage: 30, attackTime: 0.9, range: 1, moveTime: 0.3, ability: 'shadowStep' },
-    texts: {
-      intro: 'Neszt elfogták! Szerezd meg az 5 kulcsot,\nés kerüld az őrök sárga fénycsóváját.',
-      accept: 'Kiszabadítom!',
-      start: 'Az őröket csak kikerülni lehet!',
-      lost: 'Az őrök elhurcolták Neszt.',
-      joins: '„Úgy jársz, mint az árnyék. Veled tartok!”',
-    },
-    spots: [
-      { col: 8.5, row: 15.5 },
-      { col: 18.5, row: 1.5 },
-      { col: 1.5, row: 17.5 },
-    ],
-    returnWhen: { type: 'time', seconds: 180 },
-  },
+  grum: { name: 'Grum', role: 'tank', tweak: {}, joins: 'Megvédtél. Veled tartok!' },
+  dorka: { name: 'Dorka', role: 'tank', tweak: { life: 1.15, damage: 0.8 }, joins: 'Mögöttem biztonságban leszel.' },
+  bagoly: { name: 'Bagoly', role: 'tank', tweak: { life: 0.9, attackTime: 0.85 }, joins: 'Éjjel is nyitva a szemem.' },
+  tusko: { name: 'Tuskó', role: 'tank', tweak: { life: 0.95, damage: 1.35 }, joins: 'Tuskó barát. Tuskó üt!' },
+
+  vadoc: { name: 'Vadóc', role: 'melee', tweak: {}, joins: 'Micsoda forgószél! Veled tartok!' },
+  poroly: { name: 'Pöröly', role: 'melee', tweak: { damage: 1.25, attackTime: 1.15 }, joins: 'Hol a következő, akit laposra verünk?' },
+  csorba: { name: 'Csorba', role: 'melee', tweak: { life: 1.15, damage: 0.9 }, joins: 'A pengém csorba, a szívem nem.' },
+  villam: { name: 'Villám', role: 'melee', tweak: { life: 0.85, attackTime: 0.85 }, joins: 'Tartsd a tempót, hős!' },
+
+  szilka: { name: 'Szilka', role: 'ranged', tweak: {}, joins: 'Jó szemed van. Veled tartok!' },
+  szikra: { name: 'Szikra', role: 'ranged', tweak: { damage: 1.25, attackTime: 1.2 }, joins: 'Bumm! Ezt még gyakoroljuk.' },
+  homaly: { name: 'Homály', role: 'ranged', tweak: { life: 0.85, damage: 1.1 }, joins: 'Nem látnak majd, csak a nyilam.' },
+  tegez: { name: 'Tegez', role: 'ranged', tweak: { life: 1.25, damage: 0.9 }, joins: 'Van még pár nyilam a számodra.' },
+
+  morzsa: { name: 'Morzsa', role: 'support', tweak: {}, joins: 'Nem hagytál a sötétben. Veled tartok!' },
+  huhog: { name: 'Huhog', role: 'support', tweak: { life: 1.25, attackTime: 1.1 }, joins: 'A szellemek kedvelnek téged.' },
+  zsalya: { name: 'Zsálya', role: 'support', tweak: { life: 0.85, attackTime: 0.9 }, joins: 'Minden sebre van füvem.' },
+  pilacs: { name: 'Pilács', role: 'support', tweak: { damage: 1.8, life: 0.9 }, joins: 'Együtt fényesebben égünk!' },
+
+  nesz: { name: 'Nesz', role: 'assassin', tweak: {}, joins: 'Úgy jársz, mint az árnyék. Veled tartok!' },
+  tovis: { name: 'Tövis', role: 'assassin', tweak: { damage: 1.2, life: 0.85 }, joins: 'Jövök neked egy szívességgel.' },
+  surran: { name: 'Surran', role: 'assassin', tweak: { attackTime: 0.85, damage: 0.9 }, joins: 'Pislogtál? Már itt is vagyok.' },
+  kosza: { name: 'Kósza', role: 'assassin', tweak: { life: 1.25, damage: 0.9 }, joins: 'Egyedül jártam. Eddig.' },
 };
+
+// Minden, amit a játék egy csatlósról tudni akar, a faját is beleértve.
+export function describeCreature(id, race) {
+  const { name, role, tweak, joins } = creatures[id];
+  const { name: roleName, trial, body, scale, stats, texts, returnWhen } = roles[role];
+  const tweaked = Object.fromEntries(Object.entries(tweak).map(([key, factor]) => [key, stats[key] * factor]));
+  return {
+    id,
+    name,
+    trial,
+    returnWhen,
+    kind: `${races[race].name}, ${roleName}`, // például „Törp, tank”
+    look: { body, head: races[race].color, scale },
+    stats: { ...stats, ...tweaked, race },
+    texts: { ...texts(name), joins: `„${joins}”` },
+  };
+}

@@ -35,7 +35,7 @@ export const abilities = {
   // Távolsági: a nyíl mindenkit eltalál, aki a célpont vonalában áll.
   pierce: {
     name: 'Átütő nyíl',
-    text: 'erős nyíllal az egy vonalban álló ellenfeleket mind eltalálja.',
+    text: 'az egy vonalban álló ellenfeleket mind eltalálja.',
     charge: 4,
     power: 2,
     use(state, fighter, target, events) {

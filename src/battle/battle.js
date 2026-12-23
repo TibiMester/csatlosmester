@@ -1,5 +1,6 @@
 import { abilities } from './abilities.js';
 import { distance, enemiesOf, hurt, isAlive } from './fighters.js';
+import { applyRaces } from './races.js';
 
 // Az automata csata szabályai, rajzolás nélkül.
 // A csatatér egy négyzetrács. A játékos alul, az ellenfél felül kezd, és egy
@@ -9,7 +10,6 @@ export const ROWS = 8;
 export const PLAYER_ROW = 4; // innen lefelé a játékos állíthatja fel a csapatát
 
 const FIRST_ATTACK = 0.4; // a csata elején ennyi idő múlva jöhet az első ütés
-const COLUMN_ORDER = [2, 3, 1, 4, 0, 5]; // középről kifelé
 const STEPS = [
   [0, -1], [0, 1], [-1, 0], [1, 0],
   [-1, -1], [1, -1], [-1, 1], [1, 1],
@@ -17,7 +17,8 @@ const STEPS = [
 
 // stats: life, damage, attackTime (két ütés közötti idő), range (hány mezőre
 // ér el), moveTime (ennyi idő alatt lép egy mezőt), ability (nem kötelező: a
-// képessége neve az abilities.js fájlból).
+// képessége neve az abilities.js fájlból), race (nem kötelező: a faja neve a
+// races.js fájlból).
 export function createFighter(id, side, stats, { col, row }) {
   return {
     id,
@@ -25,6 +26,9 @@ export function createFighter(id, side, stats, { col, row }) {
     ...stats,
     maxLife: stats.life,
     shield: 0,
+    rage: 0, // fél életerő alatt ennyivel gyorsabban üt (0.4 = 40%)
+    regen: 0, // másodpercenként az életerő ekkora részét gyógyítja vissza
+    armor: 0, // minden kapott ütés ennyivel gyengébb
     charge: 0, // hány ütésnél tart a képessége töltése
     col,
     row,
@@ -36,16 +40,8 @@ export function createFighter(id, side, stats, { col, row }) {
 }
 
 export function createBattle(fighters) {
+  applyRaces(fighters);
   return { phase: 'fighting', fighters, cols: COLS, rows: ROWS }; // fighting -> won vagy lost
-}
-
-// Kezdő felállás: a közelharcosok elöl, a messziről támadók hátul.
-export function defaultPlaces(statsList) {
-  const used = { front: 0, back: 0 };
-  return statsList.map(({ range }) => {
-    const line = range > 1 ? 'back' : 'front';
-    return { col: COLUMN_ORDER[used[line]++], row: line === 'back' ? PLAYER_ROW + 2 : PLAYER_ROW };
-  });
 }
 
 export function isPlayerCell({ col, row }) {
@@ -71,12 +67,17 @@ export function stepBattle(state, dt) {
 function act(state, fighter, dt, events) {
   fighter.cooldown = Math.max(0, fighter.cooldown - dt);
   fighter.moveLeft = Math.max(0, fighter.moveLeft - dt);
+  fighter.life = Math.min(fighter.maxLife, fighter.life + fighter.maxLife * fighter.regen * dt);
   if (fighter.moveLeft > 0) return;
 
   const target = chooseTarget(state, fighter);
   if (fighter.cooldown === 0 && isCharged(fighter) && useAbility(state, fighter, target, events)) return;
   if (!target) stepCloser(state, fighter);
   else if (fighter.cooldown === 0) attack(fighter, target, events);
+}
+
+function attackTimeOf({ attackTime, life, maxLife, rage }) {
+  return life < maxLife / 2 ? attackTime / (1 + rage) : attackTime;
 }
 
 export function isCharged({ ability, charge }) {
@@ -92,7 +93,7 @@ function useAbility(state, fighter, target, events) {
   const targets = ability.use(state, fighter, target, deaths);
   if (!targets) return false;
   fighter.charge = 0;
-  fighter.cooldown = fighter.attackTime;
+  fighter.cooldown = attackTimeOf(fighter);
   events.push({ type: 'ability', fighter, targets, from }, ...deaths);
   return true;
 }
@@ -107,7 +108,7 @@ function chooseTarget(state, fighter) {
 }
 
 function attack(fighter, target, events) {
-  fighter.cooldown = fighter.attackTime;
+  fighter.cooldown = attackTimeOf(fighter);
   if (fighter.ability && !isCharged(fighter)) fighter.charge += 1;
   events.push({ type: 'attack', fighter, target });
   hurt(target, fighter.damage, events);

@@ -22,8 +22,9 @@ export function isFree(state, { col, row }) {
   return !state.fighters.some((f) => isAlive(f) && f.col === col && f.row === row);
 }
 
-// Sebzés: előbb a pajzs fogy, csak aztán az életerő.
-export function hurt(target, damage, events) {
+// Sebzés: a páncél csökkenti, aztán előbb a pajzs fogy, csak utána az életerő.
+export function hurt(target, power, events) {
+  const damage = Math.max(1, power - target.armor);
   const absorbed = Math.min(target.shield, damage);
   target.shield -= absorbed;
   target.life = Math.max(0, target.life - (damage - absorbed));

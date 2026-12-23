@@ -1,10 +1,11 @@
 import * as Phaser from 'phaser';
 import { abilities } from '../battle/abilities.js';
 import {
-  COLS, PLAYER_ROW, ROWS, createBattle, createFighter, defaultPlaces, isCharged, isPlayerCell, stepBattle,
+  COLS, PLAYER_ROW, ROWS, createBattle, createFighter, isCharged, isPlayerCell, stepBattle,
 } from '../battle/battle.js';
 import { isAlive } from '../battle/fighters.js';
-import { creatures } from '../creatures.js';
+import { MAX_FIGHTERS, startFormation } from '../battle/formation.js';
+import { countRaces, races } from '../battle/races.js';
 import { enemies, enemyGroups } from '../enemies.js';
 import { arrow, floatText, ring } from '../recruit/effects.js';
 import { createButton, createFigure, createLabel } from '../ui/widgets.js';
@@ -12,8 +13,9 @@ import { createButton, createFigure, createLabel } from '../ui/widgets.js';
 const CELL = 60;
 const WIDTH = COLS * CELL;
 const HEIGHT = ROWS * CELL;
+const BENCH = { cols: 8, cell: WIDTH / 8, gap: 8, scale: 0.7 }; // a kispad a csatatér alatt
 const FEET = 20; // a figura talpa ennyivel van a mező közepe alatt
-const TOP_SPACE = 120; // hely a feliratnak
+const TOP_SPACE = 145; // hely a feliratnak és a fajok jelzőinek
 const BUTTON_SPACE = 100; // álló képernyőn hely a gomboknak
 
 // Automata csata. A játékos előbb felállítja a csatlósait, aztán a harc
@@ -23,29 +25,32 @@ export class BattleScene extends Phaser.Scene {
     super('BattleScene');
   }
 
-  init({ groupId, team, onResult }) {
-    this.onResult = onResult; // azonnal szól a térképnek, hogy menthesse az eredményt
+  // members: a csapat leírásai (creatures.js). formation: a legutóbbi felállás.
+  init({ groupId, members, formation, onResult }) {
     this.groupId = groupId;
-    this.team = team;
+    this.members = new Map(members.map((member) => [member.id, member]));
+    this.formation = startFormation(members, formation);
+    this.onResult = onResult; // azonnal szól a térképnek, hogy menthesse az eredményt
     this.phase = 'placing'; // placing -> fighting -> over
     this.dragged = null;
   }
 
   create() {
     const { name, fighters } = enemyGroups[this.groupId];
-    const places = defaultPlaces(this.team.map((id) => creatures[id].stats));
-    this.fighters = [
-      ...this.team.map((id, i) => createFighter(id, 'player', creatures[id].stats, places[i])),
-      ...fighters.map(({ enemy, col, row }) => createFighter(enemy, 'enemy', enemies[enemy].stats, { col, row })),
-    ];
-    this.battle = createBattle(this.fighters);
-
+    this.views = new Map();
     this.figures = this.add.container(0, 0);
-    this.views = new Map(this.fighters.map((fighter) => [fighter, this.createView(fighter)]));
+    this.enemies = fighters.map(({ enemy, col, row }) => {
+      const fighter = createFighter(enemy, 'enemy', enemies[enemy].stats, { col, row });
+      return this.addView(fighter, enemies[enemy].look);
+    });
+    this.createPlayers();
+
+    this.benchGraphics = this.drawBench();
     this.lifeBars = this.add.graphics();
-    this.arena = this.add.container(0, 0, [this.drawBoard(), this.figures, this.lifeBars]).setDepth(-1);
+    this.arena = this.add.container(0, 0, [this.drawBoard(), this.benchGraphics, this.figures, this.lifeBars]).setDepth(-1);
 
     this.banner = createLabel(this, `${name}: húzd a helyükre a csatlósaidat!\nAki a harcban elesik, végleg meghal.`, 18);
+    this.raceLabels = [];
     this.buttons = [
       createButton(this, 'Vissza', () => this.leave({ retreated: true }), 'Q'),
       createButton(this, 'Kezdés', () => this.startFight()),
@@ -56,10 +61,35 @@ export class BattleScene extends Phaser.Scene {
     this.input.on('pointerup', this.drop, this);
     this.input.on('pointerupoutside', this.drop, this);
 
+    this.refreshRaceLabels();
     this.placeFigures();
     this.layout();
     this.scale.on('resize', this.layout, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));
+  }
+
+  // Minden csatlós vagy a csatatéren áll (slot: null), vagy a kispad egyik
+  // helyén (slot: hányadik).
+  createPlayers() {
+    let nextSlot = 0;
+    this.players = [...this.members.values()].map(({ id, stats, look }) => {
+      const place = this.formation.find((p) => p.id === id);
+      const fighter = createFighter(id, 'player', stats, place ?? { col: 0, row: 0 });
+      fighter.slot = place ? null : nextSlot++;
+      return this.addView(fighter, look);
+    });
+    this.benchRows = Math.max(1, Math.ceil(this.players.length / BENCH.cols));
+  }
+
+  addView(fighter, look) {
+    const figure = createFigure(this, look);
+    this.figures.add(figure);
+    this.views.set(fighter, { figure, look, height: 46 * look.scale, lunge: { x: 0, y: 0 } });
+    return fighter;
+  }
+
+  get placed() {
+    return this.players.filter((fighter) => fighter.slot === null);
   }
 
   update(time, delta) {
@@ -68,13 +98,6 @@ export class BattleScene extends Phaser.Scene {
       for (const event of events) this.show(event);
     }
     this.placeFigures();
-  }
-
-  createView({ id, side }) {
-    const { look } = side === 'player' ? creatures[id] : enemies[id];
-    const figure = createFigure(this, look);
-    this.figures.add(figure);
-    return { figure, height: 46 * look.scale, lunge: { x: 0, y: 0 } };
   }
 
   drawBoard() {
@@ -89,16 +112,57 @@ export class BattleScene extends Phaser.Scene {
     return g;
   }
 
+  drawBench() {
+    const g = this.add.graphics();
+    for (let slot = 0; slot < this.benchRows * BENCH.cols; slot++) {
+      const { x, y } = this.benchPosition(slot);
+      g.fillStyle(0x2c3346).fillRect(x - BENCH.cell / 2 + 1, y - BENCH.cell / 2 + 1, BENCH.cell - 2, BENCH.cell - 2);
+    }
+    return g;
+  }
+
+  // Egy kispadhely közepe.
+  benchPosition(slot) {
+    const col = slot % BENCH.cols;
+    const row = Math.floor(slot / BENCH.cols);
+    return { x: (col + 0.5) * BENCH.cell - WIDTH / 2, y: HEIGHT / 2 + BENCH.gap + (row + 0.5) * BENCH.cell };
+  }
+
+  // Elöl a létszám, utána fajonként egy jelző, például „Ork 2/3”. Sárga, ha
+  // már jár a bónusz. Koppintásra kiírja, mit ad.
+  refreshRaceLabels() {
+    for (const label of this.raceLabels) label.destroy();
+    const count = createLabel(this, `Harcol: ${this.placed.length}/${MAX_FIGHTERS}`, 14).setPadding(5, 8);
+    const chips = countRaces(this.placed.map((fighter) => fighter.race)).map((info) => {
+      const { race, count: members, value, next } = info;
+      const label = createLabel(this, `${races[race].name} ${members}/${next ?? members}`, 14, value ? '#ffd166' : '#9aa3b5');
+      label.setPadding(5, 8).setInteractive({ useHandCursor: true });
+      label.on('pointerdown', () => {
+        if (this.phase === 'placing') this.banner.setText(this.describeRace(info));
+      });
+      return label;
+    });
+    this.raceLabels = [count, ...chips];
+  }
+
+  describeRace({ race, value }) {
+    const { name, bonus, text, levels, format } = races[race];
+    const steps = Object.entries(levels).map(
+      ([count, bonusValue]) => `${count} tag: ${format(bonusValue)}${bonusValue === value ? ' (most)' : ''}`,
+    );
+    return `${name}: ${bonus}\n${text}\n${steps.join('   ')}`;
+  }
+
   // --- Felállítás ---
 
   pickUp(pointer) {
     if (this.phase !== 'placing' || this.dragged) return;
-    const fighter = this.playerAt(this.cellAt(pointer));
+    const fighter = this.playerAt(this.placeAt(pointer));
     if (!fighter) return;
     this.dragged = { fighter, pointerId: pointer.id };
-    const { name, role } = creatures[fighter.id];
+    const { name, kind } = this.members.get(fighter.id);
     const ability = abilities[fighter.ability];
-    this.banner.setText(`${name} (${role}): ${ability.name}\n${ability.charge} ütés után ${ability.text}`);
+    this.banner.setText(`${name} (${kind})\n${ability.name}: ${ability.charge} ütés után ${ability.text}`);
     this.drag(pointer);
   }
 
@@ -109,39 +173,63 @@ export class BattleScene extends Phaser.Scene {
     this.dragged.y = y;
   }
 
-  // Ha a célmezőn már áll valaki, helyet cserélnek.
+  // Ha a célhelyen már áll valaki, helyet cserélnek.
   drop(pointer) {
     if (this.dragged?.pointerId !== pointer.id) return;
     const { fighter } = this.dragged;
     this.dragged = null;
-    const cell = this.cellAt(pointer);
-    if (!isPlayerCell(cell)) return;
-    const other = this.playerAt(cell);
-    if (other) this.putDown(other, { col: fighter.col, row: fighter.row });
-    this.putDown(fighter, cell);
+    const place = this.placeAt(pointer);
+    if (!place) return;
+    const other = this.playerAt(place);
+    if (other === fighter) return;
+    const joins = fighter.slot !== null && place.slot === null && !other;
+    if (joins && this.placed.length >= MAX_FIGHTERS) {
+      this.banner.setText(`Egyszerre legfeljebb ${MAX_FIGHTERS} csatlós harcolhat.\nHúzd rá valakire, és helyet cserélnek.`);
+      return;
+    }
+    if (other) this.putDown(other, { col: fighter.col, row: fighter.row, slot: fighter.slot });
+    this.putDown(fighter, place);
+    this.refreshRaceLabels();
+    this.layout();
   }
 
-  putDown(fighter, { col, row }) {
-    Object.assign(fighter, { col, row, from: { col, row } });
+  putDown(fighter, { col, row, slot }) {
+    Object.assign(fighter, { col, row, slot, from: { col, row } });
   }
 
-  playerAt({ col, row }) {
-    return this.fighters.find((f) => f.side === 'player' && f.col === col && f.row === row);
+  playerAt(place) {
+    if (!place) return undefined;
+    const { col, row, slot } = place;
+    return this.players.find((f) => f.slot === slot && (slot !== null || (f.col === col && f.row === row)));
   }
 
   toArena({ x, y }) {
     return { x: (x - this.arena.x) / this.arena.scale, y: (y - this.arena.y) / this.arena.scale };
   }
 
-  cellAt(pointer) {
+  // Melyik mező vagy kispadhely van az ujj alatt? Máshol null.
+  placeAt(pointer) {
     const { x, y } = this.toArena(pointer);
-    return { col: Math.floor((x + WIDTH / 2) / CELL), row: Math.floor((y + HEIGHT / 2) / CELL) };
+    const cell = { col: Math.floor((x + WIDTH / 2) / CELL), row: Math.floor((y + HEIGHT / 2) / CELL), slot: null };
+    if (isPlayerCell(cell)) return cell;
+    const benchCol = Math.floor((x + WIDTH / 2) / BENCH.cell);
+    const benchRow = Math.floor((y - HEIGHT / 2 - BENCH.gap) / BENCH.cell);
+    if (benchCol < 0 || benchCol >= BENCH.cols || benchRow < 0 || benchRow >= this.benchRows) return null;
+    return { col: 0, row: 0, slot: benchRow * BENCH.cols + benchCol };
   }
 
   // --- Harc ---
 
   startFight() {
+    if (this.placed.length === 0) {
+      this.banner.setText('Állíts fel legalább egy csatlóst!');
+      return;
+    }
     this.dragged = null;
+    this.formation = this.placed.map(({ id, col, row }) => ({ id, col, row }));
+    this.battle = createBattle([...this.placed, ...this.enemies]);
+    this.benchGraphics.setVisible(false);
+    for (const fighter of this.players) this.views.get(fighter).figure.setVisible(fighter.slot === null);
     this.phase = 'fighting';
     this.removeButtons();
     this.banner.setText('Harc!');
@@ -228,15 +316,15 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: figure, angle: 90, alpha: 0, duration: 700 });
     if (fighter.side !== 'player') return;
     const { x, y } = this.position(fighter);
-    floatText(this, Math.max(-100, Math.min(100, x)), y - 40, `${creatures[fighter.id].name} elesett!`, '#ff8c8c');
+    floatText(this, Math.max(-100, Math.min(100, x)), y - 40, `${this.members.get(fighter.id).name} elesett!`, '#ff8c8c');
   }
 
   finish(won) {
     this.phase = 'over';
-    const fallen = this.fighters.filter((f) => f.side === 'player' && !isAlive(f)).map((f) => f.id);
-    this.onResult({ won, fallen });
-    const names = fallen.map((id) => creatures[id].name).join(', ');
-    if (!won) this.banner.setText('Vereség. Az egész csapatod elesett.');
+    const fallen = this.placed.filter((fighter) => !isAlive(fighter)).map(({ id }) => id);
+    this.onResult({ won, fallen, formation: this.formation });
+    const names = fallen.map((id) => this.members.get(id).name).join(', ');
+    if (!won) this.banner.setText('Vereség. Mindenki elesett, aki harcolt.');
     else this.banner.setText(`Győzelem!\n${names ? `Elesett: ${names}.` : 'Mindenki túlélte!'}`);
 
     // Kis szünet, hogy a kapkodó ujj ne nyomja meg véletlenül a gombot.
@@ -263,13 +351,17 @@ export class BattleScene extends Phaser.Scene {
 
   placeFigures() {
     const g = this.lifeBars.clear();
-    for (const fighter of this.fighters) {
-      const { figure, height, lunge } = this.views.get(fighter);
+    for (const fighter of [...this.enemies, ...this.players]) {
+      const { figure, look, height, lunge } = this.views.get(fighter);
+      const isDragged = this.dragged?.fighter === fighter;
+      const onBench = fighter.side === 'player' && fighter.slot !== null;
+      const small = onBench && !isDragged;
       let { x, y } = this.position(fighter);
-      if (this.dragged?.fighter === fighter) ({ x, y } = this.dragged);
-      figure.setPosition(x + lunge.x, y + lunge.y);
-      if (!isAlive(fighter)) continue;
-      this.drawBars(g, fighter, x, y - height);
+      if (onBench) ({ x, y } = this.benchPosition(fighter.slot));
+      if (onBench) y += BENCH.cell * 0.4;
+      if (isDragged) ({ x, y } = this.dragged);
+      figure.setPosition(x + lunge.x, y + lunge.y).setScale(small ? look.scale * BENCH.scale : look.scale);
+      if (!onBench && isAlive(fighter)) this.drawBars(g, fighter, x, y - height);
     }
     this.figures.sort('y'); // aki lejjebb áll, az van elöl
   }
@@ -300,10 +392,17 @@ export class BattleScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const sideways = width > height; // fekvő képernyőn a gombok oldalra kerülnek
     const areaHeight = height - TOP_SPACE - (sideways ? 0 : BUTTON_SPACE);
-    this.arena
-      .setPosition(width / 2, TOP_SPACE + areaHeight / 2)
-      .setScale(Math.min(width / WIDTH, areaHeight / HEIGHT, 1.5));
-    this.banner.setPosition(width / 2, 60).setWordWrapWidth(width - 24);
+    const benchHeight = BENCH.gap + this.benchRows * BENCH.cell;
+    const scale = Math.min(width / WIDTH, areaHeight / (HEIGHT + benchHeight), 1.5);
+    // A (0, 0) a csatatér közepe, a kispad alatta van.
+    this.arena.setPosition(width / 2, TOP_SPACE + areaHeight / 2 - (benchHeight / 2) * scale).setScale(scale);
+    this.banner.setPosition(width / 2, 58).setWordWrapWidth(width - 16);
+    const total = this.raceLabels.reduce((sum, label) => sum + label.width, 0);
+    let x = (width - total) / 2;
+    for (const label of this.raceLabels) {
+      label.setPosition(x + label.width / 2, TOP_SPACE - 18);
+      x += label.width;
+    }
     this.buttons.forEach((button, i) => {
       const last = this.buttons.length - 1;
       if (sideways) button.setPosition(width - 110, height - 50 - (last - i) * 70);

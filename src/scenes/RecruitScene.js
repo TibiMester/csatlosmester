@@ -1,5 +1,4 @@
 import * as Phaser from 'phaser';
-import { creatures } from '../creatures.js';
 import { ArcheryTrial } from '../recruit/ArcheryTrial.js';
 import { DefenseTrial } from '../recruit/DefenseTrial.js';
 import { LightTrial } from '../recruit/LightTrial.js';
@@ -25,10 +24,9 @@ export class RecruitScene extends Phaser.Scene {
     super('RecruitScene');
   }
 
-  init({ creatureId, onResult }) {
+  init({ creature, onResult }) {
     this.onResult = onResult; // azonnal szól a térképnek, hogy menthesse az eredményt
-    this.creatureId = creatureId;
-    this.creature = creatures[creatureId];
+    this.creature = creature;
     this.playing = false;
   }
 
@@ -114,7 +112,7 @@ export class RecruitScene extends Phaser.Scene {
     this.time.delayedCall(900, () => {
       this.button = createButton(this, 'Tovább', () => {
         this.scene.stop();
-        this.scene.wake('MapScene', { creatureId: this.creatureId, won });
+        this.scene.wake('MapScene', { creature: this.creature, won });
       });
       this.layout();
     });
