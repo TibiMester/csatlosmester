@@ -184,6 +184,41 @@ export const items = {
     },
   },
 
+  samuPickaxe: {
+    name: 'Samu csákánya',
+    slot: 'gear',
+    icon: '⛏️',
+    text: '+20% sebzés és +10% életerő.',
+    apply(fighter) {
+      fighter.damage *= 1.2;
+      fighter.maxLife *= 1.1;
+      fighter.life = fighter.maxLife;
+    },
+  },
+  minersLamp: {
+    name: 'Bányászlámpás',
+    slot: 'charm',
+    icon: '🏮',
+    text: '+10% életerő, és a képessége egy pöttyel feltöltve indul.',
+    apply(fighter) {
+      fighter.maxLife *= 1.1;
+      fighter.life = fighter.maxLife;
+      if (fighter.ability) fighter.charge = Math.min(fighter.charge + 1, chargeNeeded(fighter));
+    },
+  },
+  morvanLetter: {
+    name: 'Morvan levele',
+    slot: 'charm',
+    icon: '✉️',
+    text: '+10% életerő, +10% sebzés, és 10%-kal erősebb képesség.',
+    apply(fighter) {
+      fighter.maxLife *= 1.1;
+      fighter.life = fighter.maxLife;
+      fighter.damage *= 1.1;
+      fighter.abilityPower *= 1.1;
+    },
+  },
+
   // Ezek boltokban kaphatók.
   travelBoots: {
     name: 'Vándorbakancs',

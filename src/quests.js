@@ -1,48 +1,130 @@
 import { takeItem } from './inventory.js';
 
-// A küldetések. tasks: szakaszonként a teendő, ezt mutatja a küldetésnapló.
-// A szakaszokat a párbeszédek (story/dialogues.js) és az updateStory lépteti.
+const found = ({ story }, names) => names.filter((name) => story.found.includes(name)).length;
+const beaten = (group) => (state) => state.defeated.includes(group);
+
+const TOYS = ['toyArcher', 'toyDrummer', 'toyKnight'];
+const WALLS = ['wallNorth', 'wallEast', 'wallSouth'];
+const HUNT_GOAL = 3;
+// Merre érdemes menni a következő fényért? A többi föld története később jön.
+const LANDS = { orc: 'a Vérpusztán', dwarf: 'Mélykőben' };
+
+// A küldetések. stages: a szakaszok, bennük:
+//   task: a teendő, ezt mutatja a küldetésnapló.
+//   isDone és next: ha teljesült a feltétel, magától ide lép tovább
+//   (updateStory). Ha nincs, akkor egy párbeszéd lépteti (story/dialogues.js).
 // A „done” szakasz jelenti, hogy kész.
 export const quests = {
   fourLights: {
     name: 'A négy nép fénye',
     isMain: true,
-    tasks: {
-      lands: ({ story }) =>
-        `Nyerd el a négy nép bizalmát! Fények: ${story.lights.length}/4.${story.lights.length === 0 ? ' Az orkokkal kezdd, a Vérpusztán.' : ''}`,
+    stages: {
+      lands: {
+        task({ story }) {
+          const waiting = Object.keys(LANDS).filter((race) => !story.lights.includes(race));
+          const hint = waiting.length > 0 ? ` Várnak rád ${waiting.map((race) => LANDS[race]).join(' és ')}.` : '';
+          return `Nyerd el a négy nép bizalmát! Fények: ${story.lights.length}/4.${hint}`;
+        },
+      },
     },
   },
   warDrum: {
     name: 'Az ellopott Nagy Dob',
-    tasks: {
-      clans: ({ story }) =>
-        `Hallgasd meg a másik törzsfőnököt is: ${story.flags.includes('bograHeard') ? 'Urg a puszta keleti' : 'Bogra a puszta nyugati'} táborában él.`,
-      thieves: () => 'A nyomok északra vezetnek. Győzd le a Dobtolvajokat!',
-      drum: () => 'Nálad van a Nagy Dob. Döntsd el, kié legyen: vidd el Bogrához vagy Urghoz!',
-      ritual: () => 'A dobszó előcsalta az árnyakat. Védd meg a dobkört a puszta közepén!',
-      peace: () => 'Győztél! Beszélj Bográval vagy Urggal.',
+    stages: {
+      clans: {
+        task: (state) =>
+          `Hallgasd meg a másik törzsfőnököt is: ${hasFlag(state, 'bograHeard') ? 'Urg a puszta keleti' : 'Bogra a puszta nyugati'} táborában él.`,
+        isDone: (state) => hasFlag(state, 'bograHeard') && hasFlag(state, 'urgHeard'),
+        next: 'thieves',
+      },
+      thieves: { task: () => 'A nyomok északra vezetnek. Győzd le a Dobtolvajokat!', isDone: beaten('drumThieves'), next: 'drum' },
+      drum: { task: () => 'Nálad van a Nagy Dob. Döntsd el, kié legyen: vidd el Bogrához vagy Urghoz!' },
+      ritual: {
+        task: () => 'A dobszó előcsalta az árnyakat. Védd meg a dobkört a puszta közepén!',
+        isDone: beaten('drumRitual'),
+        next: 'peace',
+      },
+      peace: { task: () => 'Győztél! Beszélj Bográval vagy Urggal.' },
+    },
+  },
+  walledIn: {
+    name: 'A befalazottak',
+    stages: {
+      listen: {
+        task: (state) => `Hallgasd meg a falakat Mélykő három pontján! Megvan: ${found(state, WALLS)}/3.`,
+        isDone: (state) => found(state, WALLS) === WALLS.length,
+        next: 'horrors',
+      },
+      horrors: {
+        task: () => 'Élnek még odabent! De a Tárnarémek a kopogásra gyűlnek. Győzd le őket Mélykő északkeleti termében!',
+        isDone: beaten('mineHorrors'),
+        next: 'choice',
+      },
+      choice: { task: () => 'Menj a befalazott járathoz Mélykő délnyugati sarkában, és beszélj a hanggal a fal mögött!' },
+      letter: { task: () => 'Vidd el Samu üzenetét a testvérének, Kopoginak!' },
+      breach: { task: () => 'Leomlott a fal, árnyak törtek ki. Győzd le őket a délnyugati teremben!', isDone: beaten('wallShadows'), next: 'freed' },
+      freed: { task: () => 'Kiszabadultak! Beszélj Samuval a leomlott falnál.' },
+      closed: { task: () => 'A fal zárva maradt. Mondd el Borbálának!' },
     },
   },
   toySoldiers: {
     name: 'Csimbók fakatonái',
-    tasks: {
-      search: ({ story }) => `Keresd meg a három fakatonát a Vérpusztán! Megvan: ${countToys(story)}/3.`,
-      reward: () => 'Megvan mind a három. Vidd vissza őket Csimbóknak!',
+    stages: {
+      search: {
+        task: (state) => `Keresd meg a három fakatonát a Vérpusztán! Megvan: ${found(state, TOYS)}/3.`,
+        isDone: (state) => found(state, TOYS) === TOYS.length,
+        next: 'reward',
+      },
+      reward: { task: () => 'Megvan mind a három. Vidd vissza őket Csimbóknak!' },
+    },
+  },
+  lostMiner: {
+    name: 'Parázs hazatalál',
+    stages: {
+      escort: {
+        task: () => 'Kísérd haza Parázst Mélykő nyugati termébe, a nagyanyjához! Árnyak közelébe nem megy.',
+        isDone: (state) => found(state, ['minerHome']) === 1,
+        next: 'home',
+      },
+      home: { task: () => 'Parázs hazaért. Beszélj vele!' },
+    },
+  },
+  deadLetters: {
+    name: 'Levelek a halottaktól',
+    stages: {
+      carry: {
+        task(state) {
+          const left = [
+            !hasFlag(state, 'letterOrso') && 'Orsónak a Hajnalvárba',
+            !hasFlag(state, 'letterBogra') && 'Bogrának a Vérpusztára',
+          ].filter(Boolean);
+          return `Kézbesítsd a leveleket: ${left.join(' és ')}!`;
+        },
+        isDone: (state) => hasFlag(state, 'letterOrso') && hasFlag(state, 'letterBogra'),
+        next: 'last',
+      },
+      last: { task: () => 'Mindkét levél célba ért. Menj vissza Bélyeghez, a törp postáshoz!' },
+    },
+  },
+  hunt: {
+    name: 'Kóborlók nyomában',
+    stages: {
+      track: {
+        task: ({ story }) => `Győzz le ${HUNT_GOAL} kóborló csapatot, bármelyik földön! Megvan: ${story.counters.roaming}/${HUNT_GOAL}.`,
+        isDone: ({ story }) => story.counters.roaming >= HUNT_GOAL,
+        next: 'reward',
+      },
+      reward: { task: () => 'Megvan a három csapat. Vida vár a Völgyben a jutalommal.' },
     },
   },
 };
-
-const TOYS = ['toyArcher', 'toyDrummer', 'toyKnight'];
-
-function countToys(story) {
-  return TOYS.filter((name) => story.found.includes(name)).length;
-}
 
 export function createStory() {
   return {
     stages: {}, // melyik küldetés melyik szakasznál tart
     flags: [], // a játékos döntései és amit már hallott
-    found: [], // a felvett küldetéstárgyak
+    found: [], // a felvett küldetéstárgyak és a megtalált helyek
+    counters: { roaming: 0 }, // amit számolni kell
     lights: [], // mely népek (races.js) bizalmát nyerte el
   };
 }
@@ -70,27 +152,28 @@ export function reward(state, { item, xp = 0, gold = 0 }) {
   for (const id of state.team) state.xp[id] = (state.xp[id] ?? 0) + xp;
 }
 
-// Továbblépteti a küldetéseket, ha teljesült a feltételük. Csata, felvett
-// tárgy és párbeszéd után kell hívni. Visszaadja az új teendőt, ha változott.
+// Továbblépteti a küldetéseket, ha teljesült a feltételük. Csata, felfedezett
+// hely és párbeszéd után kell hívni. Visszaadja az új teendőt, ha változott.
 export function updateStory(state) {
-  const { story, defeated } = state;
-  const steps = [
-    ['warDrum', 'clans', 'thieves', hasFlag(state, 'bograHeard') && hasFlag(state, 'urgHeard')],
-    ['warDrum', 'thieves', 'drum', defeated.includes('drumThieves')],
-    ['warDrum', 'ritual', 'peace', defeated.includes('drumRitual')],
-    ['toySoldiers', 'search', 'reward', countToys(story) === TOYS.length],
-  ];
   let news = null;
-  for (const [questId, from, to, isReady] of steps) {
-    if (stageOf(state, questId) !== from || !isReady) continue;
-    setStage(state, questId, to);
-    news = describeTask(state, questId);
+  for (const id of Object.keys(quests)) {
+    let current = quests[id].stages[stageOf(state, id)];
+    while (current?.isDone?.(state)) {
+      setStage(state, id, current.next);
+      news = describeTask(state, id);
+      current = quests[id].stages[current.next];
+    }
   }
   return news;
 }
 
+// Egy legyőzött kóborló csapat a vadászathoz számít.
+export function countRoaming(state) {
+  if (stageOf(state, 'hunt') === 'track') state.story.counters.roaming += 1;
+}
+
 export function describeTask(state, questId) {
-  return quests[questId].tasks[stageOf(state, questId)](state);
+  return quests[questId].stages[stageOf(state, questId)].task(state);
 }
 
 // A naplóhoz: [{ name, isMain, task }], elöl a folyamatban lévők. Ha a task
@@ -105,8 +188,15 @@ export function questLog(state) {
   }));
 }
 
-// A térkép egyik helye csak egy küldetés adott szakaszában látszik, ha van
-// quest és stage tulajdonsága.
+// Áll-e még a mélykői téglafal?
+export function isWallStanding(state) {
+  const stage = stageOf(state, 'walledIn');
+  return !['breach', 'freed'].includes(stage) && (stage !== 'done' || hasFlag(state, 'wallClosed'));
+}
+
+// A térkép egyik helye csak egy küldetés adott szakaszaiban látszik, ha van
+// quest és stage tulajdonsága. Több szakasz vesszővel választható el, a „none”
+// az, amikor még el sem kezdődött.
 export function isRevealed(state, { quest, stage }) {
-  return !quest || stageOf(state, quest) === stage;
+  return !quest || stage.split(',').includes(stageOf(state, quest) ?? 'none');
 }

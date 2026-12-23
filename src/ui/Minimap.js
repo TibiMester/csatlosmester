@@ -1,7 +1,7 @@
 import { gridToScreen } from '../iso.js';
 
 const WIDTH = 120;
-const MARKS = { hero: 0xffffff, creature: 0xffd166, enemy: 0xff4d5e, portal: 0x7fe0e8, npc: 0x7ee081 };
+const MARKS = { hero: 0xffffff, creature: 0xffd166, enemy: 0xff4d5e, portal: 0x7fe0e8, npc: 0x7ee081, spot: 0xff9ff3 };
 const DEPTH = 1900; // a feliratok alatt
 
 // Kis térkép a jobb felső sarokban: a talaj kicsinyített képe, rajta pöttyök.

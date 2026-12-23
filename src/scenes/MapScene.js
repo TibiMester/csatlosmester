@@ -1,21 +1,22 @@
 import * as Phaser from 'phaser';
+import { createCompanion, followHero } from '../companion.js';
 import { enemies } from '../enemies.js';
 import {
   allGroupsDefeated, chestsOn, completeState, createGameState, finishBattle, flee, getCreature, getGroup, groupsOn,
-  hasLivingCreature, openChest, pickupsOn, recruit, returnCreatures, travel, updateRoaming, wildOn,
+  hasLivingCreature, npcsOn, openChest, pickupsOn, recruit, returnCreatures, spotsOn, travel, updateRoaming, wildOn,
 } from '../gameState.js';
 import { gridToScreen } from '../iso.js';
 import { items } from '../items.js';
 import { START_MAP, maps } from '../maps/index.js';
 import { canStand, moveHero } from '../movement.js';
-import { updateStory } from '../quests.js';
+import { isWallStanding, stageOf, updateStory } from '../quests.js';
 import { loadGame, saveGame } from '../save.js';
 import { shops } from '../shops.js';
 import { characters } from '../story/characters.js';
 import { dialogueOf } from '../story/dialogues.js';
 import { Controls } from '../ui/Controls.js';
 import { Minimap } from '../ui/Minimap.js';
-import { createChest, createGround, createPickup, createPortal, createScenery } from '../ui/mapArt.js';
+import { createChest, createGround, createPickup, createPortal, createScenery, createSpot, createWall } from '../ui/mapArt.js';
 import { HERO_LOOK, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const HERO_SPEED = 170; // képernyőpont másodpercenként
@@ -25,6 +26,10 @@ const FADE_TIME = 250; // ennyi ezredmásodperc az elsötétedés utazáskor
 
 const NAMES_SHOWN = 5; // ennél nagyobb csapatnak csak a létszámát írja ki
 const PORTAL_NAMES = { portal: 'Portál', tunnel: 'Alagút', gate: 'Kapu' };
+const SPOT_REACH = 1; // ennyi mezőről számít elértnek egy küldetés helye
+const COMPANION_REACH = 2.5; // kíséréskor a hősnek és a kísért szereplőnek ennyire kell megközelítenie
+const COMPANION_SPEED = 4.2; // mező másodpercenként, kicsit lassabb a hősnél
+const COMPANION_WORDS = { happy: '', scared: 'Ott árnyak vannak! Nem megyek tovább!', lost: 'Várj meg!' };
 const SAVE_INTERVAL = 5; // ennyi másodpercenként ment magától
 const CONFIRM_TIME = 3000; // ennyi ideig lehet megerősíteni az új játékot
 
@@ -41,6 +46,9 @@ export class MapScene extends Phaser.Scene {
     this.state = saved?.state ?? createGameState();
     this.saveTimer = SAVE_INTERVAL;
     this.traveling = false;
+    this.companion = null; // a kísért szereplő (companion.js)
+    this.companionStart = null;
+    this.companionFigure = null;
     this.map = maps[this.state.map];
     this.tiles = this.map.tiles;
     this.drawMap();
@@ -77,6 +85,8 @@ export class MapScene extends Phaser.Scene {
     this.chestFigures = [];
     this.npcFigures = [];
     this.pickupFigures = [];
+    this.spotFigures = [];
+    this.wallFigures = [];
     this.refreshFigures();
     this.updateButtons();
 
@@ -114,6 +124,8 @@ export class MapScene extends Phaser.Scene {
       this.placeFigure(this.hero, this.heroPos);
     }
 
+    this.moveCompanion(seconds);
+    this.checkSpots();
     for (const id of returnCreatures(this.state, this.heroPos)) {
       this.refreshFigures();
       this.showMessage(`${getCreature(this.state, id).name} újra felbukkant itt: ${maps[this.state.wild.find((item) => item.id === id).map].name}!`);
@@ -126,6 +138,41 @@ export class MapScene extends Phaser.Scene {
 
     this.saveTimer -= seconds;
     if (this.saveTimer <= 0) this.save();
+  }
+
+  // Parázs a hős nyomában jár, amíg haza nem ért. Ha a hős máshol jár, Mélykőben vár.
+  refreshCompanion() {
+    this.companionFigure?.destroy();
+    this.companionFigure = null;
+    if (stageOf(this.state, 'lostMiner') !== 'escort' || this.state.map !== 'dwarf') {
+      this.companion = null;
+      return;
+    }
+    this.companion ??= createCompanion(this.companionStart ?? this.heroPos);
+    this.companionFigure = createFigure(this, characters.parazs.look);
+    this.companionWords = createLabel(this, '', 15).setScrollFactor(1);
+    this.companionWords.setPosition(0, -72);
+    this.companionFigure.add(this.companionWords);
+    this.placeFigure(this.companionFigure, this.companion);
+  }
+
+  moveCompanion(seconds) {
+    if (!this.companion) return;
+    followHero(this.companion, this.heroPos, COMPANION_SPEED * seconds, this.groupFigures, this.tiles);
+    this.companionWords.setText(COMPANION_WORDS[this.companion.mood]);
+    this.placeFigure(this.companionFigure, this.companion);
+  }
+
+  // Odaért-e a hős egy küldetés helyére?
+  checkSpots() {
+    const isNear = (a, b, reach) => Math.hypot(a.col - b.col, a.row - b.row) <= reach;
+    const spot = this.spotFigures.find((place) => isNear(place, this.heroPos, place.withCompanion ? COMPANION_REACH : SPOT_REACH));
+    if (!spot || (spot.withCompanion && !isNear(spot, this.companion, COMPANION_REACH))) return;
+    this.state.story.found.push(spot.name);
+    const task = updateStory(this.state);
+    this.save();
+    this.refreshFigures();
+    this.showMessage(`${spot.text}${task ? `\n${task}` : ''}`);
   }
 
   save() {
@@ -163,8 +210,10 @@ export class MapScene extends Phaser.Scene {
   // A párbeszéd alatt a térkép látszik, de áll. A gombok addig eltűnnek.
   talk() {
     this.controls.release();
+    const { name } = this.nearbyNpc;
+    this.companionStart = { col: this.nearbyNpc.col, row: this.nearbyNpc.row }; // ha most szegődik a hős mellé, innen indul
     for (const label of [...this.screenLabels, this.talkButton, this.infoLabel]) label.setVisible(false);
-    this.scene.launch('DialogueScene', { state: this.state, characterId: this.nearbyNpc.name });
+    this.scene.launch('DialogueScene', { state: this.state, characterId: name });
     this.scene.pause();
   }
 
@@ -215,6 +264,7 @@ export class MapScene extends Phaser.Scene {
   refreshFigures() {
     for (const { figure } of [
       ...this.creatureFigures, ...this.groupFigures, ...this.chestFigures, ...this.npcFigures, ...this.pickupFigures,
+      ...this.spotFigures, ...this.wallFigures,
     ]) figure.destroy();
     const draw = (item, look) => {
       const figure = createFigure(this, look);
@@ -233,7 +283,10 @@ export class MapScene extends Phaser.Scene {
     };
     this.chestFigures = chestsOn(this.state, this.state.map).map((chest) => put(chest, createChest(this)));
     this.pickupFigures = pickupsOn(this.state, this.state.map).map((pickup) => put(pickup, createPickup(this)));
-    this.npcFigures = this.map.npcs.map((npc) => put(npc, this.createNpc(npc.name)));
+    this.spotFigures = spotsOn(this.state, this.state.map).map((spot) => put(spot, createSpot(this)));
+    this.wallFigures = (isWallStanding(this.state) ? this.map.walls : []).map((wall) => put(wall, createWall(this)));
+    this.refreshCompanion();
+    this.npcFigures = npcsOn(this.state, this.state.map).map((npc) => put(npc, this.createNpc(npc.name)));
     const { team } = this.state;
     const names = team.map((id) => getCreature(this.state, id).name).join(', ');
     this.teamLabel.setText(`Csatlósok: ${team.length > NAMES_SHOWN ? team.length : names || 'még nincs'}`);
@@ -286,6 +339,7 @@ export class MapScene extends Phaser.Scene {
       creature: this.creatureFigures,
       enemy: this.groupFigures,
       npc: this.npcFigures,
+      spot: this.spotFigures,
       hero: [this.heroPos],
     });
   }

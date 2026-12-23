@@ -6,7 +6,7 @@ import { levelOf } from './levels.js';
 import { START_MAP, maps } from './maps/index.js';
 import { isWalkable } from './movement.js';
 import { removePotion } from './potions.js';
-import { createStory, hasFlag, isRevealed, updateStory } from './quests.js';
+import { countRoaming, createStory, hasFlag, isRevealed, updateStory } from './quests.js';
 import { MAX_THREAT, createRoaming, roamingGroup } from './roaming.js';
 
 const ROAMING_ID = 'roaming';
@@ -100,8 +100,8 @@ function placeWild(state, id, mapId, heroPos, random) {
 
 // Véletlen szabad hely egy térképen, távol a hőstől és mindentől, ami ott van.
 function findSpot(state, mapId, heroPos, random) {
-  const { tiles, enemies, portals, sealed, chests, npcs, pickups } = maps[mapId];
-  const others = [...wildOn(state, mapId), ...groupsOn(state, mapId), ...enemies, ...portals, ...sealed, ...chests, ...npcs, ...pickups];
+  const { tiles, enemies, portals, sealed, chests, npcs, pickups, spots: goals } = maps[mapId];
+  const others = [...wildOn(state, mapId), ...groupsOn(state, mapId), ...enemies, ...portals, ...sealed, ...chests, ...npcs, ...pickups, ...goals];
   if (state.map === mapId) others.push(heroPos);
   const spots = [];
   tiles.forEach((line, y) => {
@@ -150,7 +150,8 @@ export function finishBattle(state, { groupId, won, fallen, formation, potion })
   if (!state.roaming) state.roamingAt = state.playTime + ROAMING_DELAY;
   if (!won) return { xp: 0, gold: 0, levelUps: [], loot: null, task: null };
 
-  if (!isRoaming) state.defeated.push(groupId);
+  if (isRoaming) countRoaming(state);
+  else state.defeated.push(groupId);
   const levelUps = [];
   for (const { id } of state.formation) {
     const before = state.xp[id] ?? 0;
@@ -240,11 +241,26 @@ export function openChest(state, { name, gold }) {
 
 // Az egyik térképen most felvehető küldetéstárgyak.
 export function pickupsOn(state, mapId) {
-  return maps[mapId].pickups.filter((place) => !state.story.found.includes(place.name) && isRevealed(state, place));
+  return maps[mapId].pickups.filter((place) => isUnfound(state, place));
 }
 
+// A küldetések most elérendő helyei.
+export function spotsOn(state, mapId) {
+  return maps[mapId].spots.filter((place) => isUnfound(state, place));
+}
+
+function isUnfound(state, place) {
+  return !state.story.found.includes(place.name) && isRevealed(state, place);
+}
+
+export function npcsOn(state, mapId) {
+  return maps[mapId].npcs.filter((place) => isRevealed(state, place));
+}
+
+// A küldetések csapatai nem számítanak, mert döntéstől függ, megjelennek-e.
 export function allGroupsDefeated(state) {
-  return state.defeated.length === Object.keys(enemyGroups).length;
+  const places = Object.values(maps).flatMap(({ enemies }) => enemies);
+  return places.every(({ name, quest }) => quest || state.defeated.includes(name));
 }
 
 // Maradt-e még csatlós, aki él?

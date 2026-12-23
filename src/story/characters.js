@@ -1,6 +1,7 @@
 import { races } from '../battle/races.js';
 
 const ORC = races.orc.color;
+const DWARF = races.dwarf.color;
 
 // A párbeszédek szereplői. A helyük a térképen van (npc objektum).
 export const characters = {
@@ -8,10 +9,19 @@ export const characters = {
   orso: { name: 'Orsó, a várnagy', look: { body: 0x8a8fae, head: 0xf2e3c9, scale: 1 } },
   bogra: { name: 'Bogra, a Rőtagyar törzs feje', look: { body: 0xa8322a, head: ORC, scale: 1.3 } },
   urg: { name: 'Urg, a Kormosköl törzs feje', look: { body: 0x33343c, head: ORC, scale: 1.35 } },
+  vida: { name: 'Vida, a vadász', look: { body: 0x5a7a3a, head: 0xe8b98a } },
+  borbala: { name: 'Borbála, bányamester', look: { body: 0x4b5f8a, head: DWARF, scale: 0.95 } },
+  kopogi: { name: 'Kopogi', look: { body: 0xa06a8c, head: DWARF, scale: 0.8 } },
+  wallVoice: { name: 'Hang a fal mögül', look: { body: 0x1c1714, head: 0x2b2320, scale: 0.6 } },
+  samu: { name: 'Samu', look: { body: 0xc9a04a, head: DWARF, scale: 0.9 } },
+  parazs: { name: 'Parázs', look: { body: 0xe0702a, head: DWARF, scale: 0.7 } },
+  belyeg: { name: 'Bélyeg, törp postás', look: { body: 0x2f6f8f, head: DWARF, scale: 0.85 } },
+  morvan: { name: 'Morvan levele', look: { body: 0x3a2a55, head: 0xf2e3c9, scale: 1.2 } },
+
   // Boltosok (shops.js).
   pitykes: { name: 'Pitykés, vándorkereskedő', look: { body: 0x3f8f8a, head: 0xffd9b3 } },
   vasfog: { name: 'Vasfog, ork kovács', look: { body: 0x4a4038, head: ORC, scale: 1.3 } },
-  ulloke: { name: 'Üllőke, törp páncélműves', look: { body: 0x7d8796, head: races.dwarf.color, scale: 0.85 } },
+  ulloke: { name: 'Üllőke, törp páncélműves', look: { body: 0x7d8796, head: DWARF, scale: 0.85 } },
   zsofi: { name: 'Zsófi néni, füvesasszony', look: { body: 0x4f8f4a, head: races.forest.color, scale: 0.9 } },
   nema: { name: 'Néma, ködárus', look: { body: 0x2c3160, head: races.night.color, scale: 1.1 } },
 

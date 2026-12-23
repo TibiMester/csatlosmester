@@ -164,6 +164,22 @@ export function createPickup(scene) {
   ]);
 }
 
+// Elérendő hely: lüktető fénykör.
+export function createSpot(scene) {
+  const ring = scene.add.ellipse(0, 0, 44, 22, 0xffd166, 0.25).setStrokeStyle(3, 0xffd166);
+  scene.tweens.add({ targets: ring, scale: 0.75, alpha: 0.5, duration: 800, yoyo: true, repeat: -1 });
+  return scene.add.container(0, 0, [ring]);
+}
+
+// Téglafal a befalazott járat előtt.
+export function createWall(scene) {
+  const wall = scene.add.container(0, 0, [scene.add.rectangle(0, -20, 84, 56, 0x5a4a3c)]);
+  for (let row = 0; row < 5; row++) {
+    for (let i = 0; i < 4; i++) wall.add(scene.add.rectangle(-31 + i * 20 + (row % 2) * 4, -41 + row * 11, 17, 8, i % 2 ? 0xa98a68 : 0x967757));
+  }
+  return wall;
+}
+
 const PORTAL_COLORS = { orc: 0x8fbf4a, dwarf: 0xe08a52, forest: 0xffe9a8, night: 0xb79cff };
 
 // Átjáró. A portál a cél színével ragyog, az alagút sötét lyuk.

@@ -14,7 +14,10 @@ import valley from './valley.json' with { type: 'json' };
 //   arany van benne.
 //   npc: szereplő, a neve a story/characters.js-ből.
 //   pickup: felvehető küldetéstárgy, title a felirata.
-//   quest és stage: ha van, csak a küldetés ezen szakaszában látszik.
+//   spot: elérendő hely, text jelenik meg, amikor a hős odaér. withCompanion:
+//   a kísért szereplőnek is oda kell érnie.
+//   quest és stage: ha van, csak a küldetés ezen szakaszaiban látszik.
+//   wall: a befalazott járat téglafala, amíg áll.
 //   sealed: zárt kapu, a text felirattal.
 export const START_MAP = 'castle';
 
@@ -48,6 +51,8 @@ function readMap({ width, height, tileheight, layers, properties }) {
     chests: ofType('chest'),
     npcs: ofType('npc'),
     pickups: ofType('pickup'),
+    spots: ofType('spot'),
+    walls: ofType('wall'),
     sealed: ofType('sealed'),
   };
 }
