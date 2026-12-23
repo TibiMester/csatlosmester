@@ -1,28 +1,27 @@
 import * as Phaser from 'phaser';
 import { enemies } from '../enemies.js';
 import {
-  allGroupsDefeated, completeState, createGameState, finishBattle, flee, getCreature, getGroup, hasLivingCreature, recruit,
-  returnCreatures, updateRoaming, visibleGroups,
+  allGroupsDefeated, completeState, createGameState, finishBattle, flee, getCreature, getGroup, groupsOn, hasLivingCreature,
+  recruit, returnCreatures, travel, updateRoaming, wildOn,
 } from '../gameState.js';
 import { gridToScreen } from '../iso.js';
-import { startMap, TILE } from '../maps/startMap.js';
+import { START_MAP, maps } from '../maps/index.js';
 import { canStand, moveHero } from '../movement.js';
 import { loadGame, saveGame } from '../save.js';
 import { Controls } from '../ui/Controls.js';
+import { Minimap } from '../ui/Minimap.js';
+import { createGround, createPortal, createScenery } from '../ui/mapArt.js';
 import { HERO_LOOK, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const HERO_SPEED = 170; // képernyőpont másodpercenként
 const REACH = 1.5; // ennyi mezőről lehet toborozni vagy harcot kezdeni
+const PORTAL_REACH = 1.2; // ennyi mezőről lehet belépni egy átjáróba
+const FADE_TIME = 250; // ennyi ezredmásodperc az elsötétedés utazáskor
 
 const NAMES_SHOWN = 5; // ennél nagyobb csapatnak csak a létszámát írja ki
+const PORTAL_NAMES = { portal: 'Portál', tunnel: 'Alagút', gate: 'Kapu' };
 const SAVE_INTERVAL = 5; // ennyi másodpercenként ment magától
 const CONFIRM_TIME = 3000; // ennyi ideig lehet megerősíteni az új játékot
-
-const TILE_COLORS = {
-  [TILE.GRASS]: 0x5fa052,
-  [TILE.WATER]: 0x3a7bd5,
-  [TILE.ROCK]: 0x8a8d93,
-};
 
 // A kalandtérkép: itt sétál a hős, itt talál csatlósokat és ellenfeleket.
 export class MapScene extends Phaser.Scene {
@@ -30,17 +29,21 @@ export class MapScene extends Phaser.Scene {
     super('MapScene');
   }
 
-  // isNewGame: az „Új játék” gomb adja át.
-  create({ isNewGame }) {
-    const saved = loadGame();
+  // isNewGame: az „Új játék” gomb adja át. arrived: { state, heroPos }, ha a hős
+  // egy másik térképről érkezett.
+  create({ isNewGame, arrived }) {
+    const saved = arrived ?? loadGame();
     this.state = saved?.state ?? createGameState();
     this.saveTimer = SAVE_INTERVAL;
-    this.tiles = startMap.tiles;
+    this.traveling = false;
+    this.map = maps[this.state.map];
+    this.tiles = this.map.tiles;
     this.drawMap();
 
     // Ha a térkép közben megváltozott, a mentett helyen akadály is lehet.
-    const { col, row } = saved?.heroPos ?? startMap.heroStart;
-    this.heroPos = canStand(this.tiles, col, row) ? { col, row } : { ...startMap.heroStart };
+    const { col, row } = saved?.heroPos ?? this.map.start;
+    const safe = this.map.start ?? this.map.portals[0];
+    this.heroPos = canStand(this.tiles, col, row) ? { col, row } : { col: safe.col, row: safe.row };
     completeState(this.state, this.heroPos);
     this.hero = createFigure(this, HERO_LOOK);
     this.placeFigure(this.hero, this.heroPos);
@@ -52,6 +55,7 @@ export class MapScene extends Phaser.Scene {
     this.infoLabel = createLabel(this, '', 18);
     this.recruitButton = createButton(this, 'Toborzás', () => this.startRecruiting());
     this.fightButton = createButton(this, 'Harc', () => this.startBattle());
+    this.enterButton = createButton(this, 'Belépés', () => this.enterPortal());
 
     this.storyButton = createButton(this, 'Történet', () => this.showStory(), 'T').setFontSize(14).setPadding(10, 8);
     this.newGameButton = createButton(this, 'Új játék', () => this.askNewGame(), 'N').setFontSize(14).setPadding(10, 8);
@@ -64,16 +68,25 @@ export class MapScene extends Phaser.Scene {
     this.layout();
     this.scale.on('resize', this.layout, this);
     this.events.on('wake', this.onWake, this);
-    if (isNewGame || !saved) this.showStory();
+    if (isNewGame || !saved) {
+      this.showMessage('A vörös szőnyegen lefelé érsz a kapuhoz. Azon túl, a Völgyben csatlósok várnak.');
+      this.showStory();
+    }
+    if (arrived) {
+      this.cameras.main.fadeIn(FADE_TIME);
+      this.showMessage(this.map.name);
+    }
     this.game.events.on('hidden', this.save, this); // lapváltáskor és bezáráskor is ment
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.layout, this);
       this.events.off('wake', this.onWake, this);
       this.game.events.off('hidden', this.save, this);
+      this.textures.remove(this.ground.key); // nagy kép, ne foglalja a memóriát
     });
   }
 
   update(time, delta) {
+    if (this.traveling) return;
     const seconds = Math.min(delta, 50) / 1000; // akadozásnál se ugorjon nagyot
     this.state.playTime += seconds;
 
@@ -86,11 +99,11 @@ export class MapScene extends Phaser.Scene {
 
     for (const id of returnCreatures(this.state, this.heroPos)) {
       this.refreshFigures();
-      this.showMessage(`${getCreature(this.state, id).name} újra felbukkant valahol a térképen!`);
+      this.showMessage(`${getCreature(this.state, id).name} újra felbukkant itt: ${maps[this.state.wild.find((item) => item.id === id).map].name}!`);
     }
     if (updateRoaming(this.state, this.heroPos)) {
       this.refreshFigures();
-      this.showMessage('Kóborló csapat bukkant fel a térképen!');
+      this.showMessage(`Kóborló csapat bukkant fel itt: ${maps[this.state.roaming.map].name}!`);
     }
     this.updateButtons();
 
@@ -113,7 +126,7 @@ export class MapScene extends Phaser.Scene {
   askNewGame() {
     if (this.confirming) {
       this.confirming = false;
-      saveGame({ state: createGameState(), heroPos: startMap.heroStart });
+      saveGame({ state: createGameState(), heroPos: maps[START_MAP].start });
       this.scene.restart({ isNewGame: true });
       return;
     }
@@ -134,9 +147,9 @@ export class MapScene extends Phaser.Scene {
       this.placeFigure(figure, item);
       return { ...item, figure };
     };
-    this.creatureFigures = this.state.wild.map((item) => draw(item, getCreature(this.state, item.id).look));
+    this.creatureFigures = wildOn(this.state, this.state.map).map((item) => draw(item, getCreature(this.state, item.id).look));
     // Egy ellenséges csapatot a vezére jelöl, nagyobb méretben.
-    this.groupFigures = visibleGroups(this.state).map((item) => {
+    this.groupFigures = groupsOn(this.state, this.state.map).map((item) => {
       const { look } = enemies[getGroup(this.state, item.id).leader];
       return draw(item, { ...look, scale: look.scale * 1.35 });
     });
@@ -147,15 +160,24 @@ export class MapScene extends Phaser.Scene {
 
   updateButtons() {
     const { col, row } = this.heroPos;
-    const isNear = (item) => Math.hypot(item.col - col, item.row - row) <= REACH;
-    this.nearby = this.creatureFigures.find(isNear);
-    this.nearbyGroup = this.nearby ? undefined : this.groupFigures.find(isNear);
+    const findNear = (items, reach = REACH) => items.find((item) => Math.hypot(item.col - col, item.row - row) <= reach);
+    this.nearby = findNear(this.creatureFigures);
+    this.nearbyGroup = this.nearby ? undefined : findNear(this.groupFigures);
+    this.nearbyPortal = this.nearby || this.nearbyGroup ? undefined : findNear(this.map.portals, PORTAL_REACH);
+    this.nearbySealed = findNear(this.map.sealed);
     this.recruitButton.setVisible(Boolean(this.nearby));
     this.fightButton.setVisible(Boolean(this.nearbyGroup));
+    this.enterButton.setVisible(Boolean(this.nearbyPortal));
     this.infoLabel.setText(this.describeNearby());
+    this.minimap.update({
+      portal: this.map.portals.filter(({ hidden }) => !hidden),
+      creature: this.creatureFigures,
+      enemy: this.groupFigures,
+      hero: [this.heroPos],
+    });
   }
 
-  // A gomb fölötti felirat: ki ez a csatlós, vagy milyen nehéz az ellenfél.
+  // A gomb fölötti felirat: ki ez a csatlós, milyen nehéz az ellenfél, hova visz az átjáró.
   describeNearby() {
     if (this.nearby) {
       const { name, kind } = getCreature(this.state, this.nearby.id);
@@ -165,7 +187,25 @@ export class MapScene extends Phaser.Scene {
       const { name, level, advised, advisedLevel } = getGroup(this.state, this.nearbyGroup.id);
       return `${name}: ${level}\nAjánlott: ${advised} csatlós, ${advisedLevel}. szint`;
     }
-    return '';
+    if (this.nearbyPortal) {
+      const { kind, to } = this.nearbyPortal;
+      return `${PORTAL_NAMES[kind]}: ${maps[to].name}`;
+    }
+    return this.nearbySealed?.text ?? '';
+  }
+
+  // Elsötétül a kép, aztán a jelenet a másik térképpel indul újra.
+  enterPortal() {
+    if (this.traveling) return;
+    this.traveling = true;
+    this.controls.release();
+    const camera = this.cameras.main;
+    camera.once('camerafadeoutcomplete', () => {
+      this.heroPos = travel(this.state, this.nearbyPortal);
+      this.save();
+      this.scene.restart({ arrived: { state: this.state, heroPos: this.heroPos } });
+    });
+    camera.fadeOut(FADE_TIME);
   }
 
   startRecruiting() {
@@ -235,24 +275,19 @@ export class MapScene extends Phaser.Scene {
     this.infoLabel.setPosition(width / 2, height - 108).setWordWrapWidth(width - 24);
     this.recruitButton.setPosition(width / 2, height - 50);
     this.fightButton.setPosition(width / 2, height - 50);
+    this.enterButton.setPosition(width / 2, height - 50);
+    this.minimap.setPosition(width - 70, 92);
     this.newGameButton.setPosition(56, height - 28);
     this.storyButton.setPosition(width - 56, height - 28);
   }
 
   drawMap() {
-    const g = this.add.graphics().setDepth(-1);
-    this.tiles.forEach((line, row) => {
-      line.forEach((tile, col) => {
-        const corners = [
-          gridToScreen(col, row),
-          gridToScreen(col + 1, row),
-          gridToScreen(col + 1, row + 1),
-          gridToScreen(col, row + 1),
-        ];
-        g.fillStyle(TILE_COLORS[tile]).fillPoints(corners, true);
-        g.lineStyle(1, 0x000000, 0.15).strokePoints(corners, true);
-      });
-    });
+    this.cameras.main.setBackgroundColor(this.map.background);
+    this.ground = createGround(this, this.state.map, this.tiles);
+    this.add.image(-this.ground.originX, 0, this.ground.key).setOrigin(0).setDepth(-1);
+    createScenery(this, this.tiles);
+    for (const place of [...this.map.portals, ...this.map.sealed]) createPortal(this, place, this.map.race);
+    this.minimap = new Minimap(this, this.ground);
   }
 
   // A figura mélysége a magassága: aki lejjebb áll, az van elöl.

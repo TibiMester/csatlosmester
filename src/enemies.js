@@ -34,7 +34,7 @@ export function enemyStats(enemy, power) {
 }
 
 // Az állandó ellenséges csapatok a térképen.
-// spot: hol állnak. leader: ki látszik belőlük a térképen. level, advised és
+// Hogy hol állnak, az a térképen van (enemy objektum). leader: ki látszik belőlük a térképen. level, advised és
 // advisedLevel: a nehézség, az ajánlott létszám és szint, ezt a játékos harc
 // előtt látja. power: ennyiszer erősebbek az alapnál. xp: ennyi
 // tapasztalati pontot kap érte minden túlélő harcos.
@@ -45,10 +45,9 @@ export const enemyGroups = {
     level: 'könnyű',
     advised: 2,
     advisedLevel: 1,
-    power: 1,
+    power: 1.4,
     xp: 1,
     leader: 'whelp',
-    spot: { col: 9.5, row: 13.5 },
     fighters: [
       { enemy: 'whelp', col: 2, row: 3 },
       { enemy: 'whelp', col: 4, row: 3 },
@@ -62,7 +61,6 @@ export const enemyGroups = {
     power: 1,
     xp: 2,
     leader: 'shadow',
-    spot: { col: 15.5, row: 9.5 },
     fighters: [
       { enemy: 'shadow', col: 1, row: 3 },
       { enemy: 'shadow', col: 2, row: 3 },
@@ -78,7 +76,6 @@ export const enemyGroups = {
     power: 1.1,
     xp: 3,
     leader: 'shadowArcher',
-    spot: { col: 3.5, row: 8.5 },
     fighters: [
       { enemy: 'shadow', col: 2, row: 3 },
       { enemy: 'shadow', col: 3, row: 3 },
@@ -93,10 +90,9 @@ export const enemyGroups = {
     level: 'nehéz',
     advised: 5,
     advisedLevel: 3,
-    power: 1.2,
+    power: 1.3,
     xp: 4,
     leader: 'hound',
-    spot: { col: 10.5, row: 1.5 },
     fighters: [0, 1, 2, 3, 4, 5].map((col) => ({ enemy: 'hound', col, row: 2 + (col % 2) })),
   },
   lord: {
@@ -107,12 +103,71 @@ export const enemyGroups = {
     power: 1.3,
     xp: 5,
     leader: 'lord',
-    spot: { col: 17.5, row: 14.5 },
     fighters: [
       { enemy: 'lord', col: 2, row: 2 },
       { enemy: 'shadow', col: 1, row: 3 },
       { enemy: 'shadow', col: 4, row: 3 },
       { enemy: 'shadowArcher', col: 1, row: 0 },
+      { enemy: 'shadowArcher', col: 4, row: 0 },
+    ],
+  },
+  drumThieves: {
+    name: 'Dobtolvajok',
+    level: 'közepes',
+    advised: 4,
+    advisedLevel: 2,
+    power: 1.2,
+    xp: 3,
+    leader: 'shadow',
+    fighters: [
+      { enemy: 'shadow', col: 1, row: 3 },
+      { enemy: 'shadow', col: 3, row: 3 },
+      { enemy: 'hound', col: 0, row: 2 },
+      { enemy: 'hound', col: 5, row: 2 },
+    ],
+  },
+  mineHorrors: {
+    name: 'Tárnarémek',
+    level: 'nehéz',
+    advised: 5,
+    advisedLevel: 2,
+    power: 1.4,
+    xp: 3,
+    leader: 'shadow',
+    fighters: [
+      { enemy: 'shadow', col: 1, row: 3 },
+      { enemy: 'shadow', col: 2, row: 3 },
+      { enemy: 'shadow', col: 3, row: 3 },
+      { enemy: 'shadow', col: 4, row: 3 },
+    ],
+  },
+  leafEaters: {
+    name: 'Lombrágók',
+    level: 'közepes',
+    advised: 5,
+    advisedLevel: 2,
+    power: 1.3,
+    xp: 3,
+    leader: 'whelp',
+    fighters: [0, 1, 2, 3, 4, 5].map((col) => ({ enemy: 'whelp', col, row: 3 })).concat([
+      { enemy: 'shadowArcher', col: 2, row: 1 },
+      { enemy: 'shadowArcher', col: 3, row: 1 },
+    ]),
+  },
+  mistWalkers: {
+    name: 'Ködjárók',
+    level: 'nehéz',
+    advised: 5,
+    advisedLevel: 3,
+    power: 1.25,
+    xp: 3,
+    leader: 'hound',
+    fighters: [
+      { enemy: 'hound', col: 0, row: 3 },
+      { enemy: 'hound', col: 5, row: 3 },
+      { enemy: 'shadow', col: 2, row: 3 },
+      { enemy: 'shadowArcher', col: 1, row: 0 },
+      { enemy: 'shadowArcher', col: 2, row: 0 },
       { enemy: 'shadowArcher', col: 4, row: 0 },
     ],
   },

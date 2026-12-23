@@ -4,7 +4,7 @@
 //   1. növeld a SAVE_VERSION értékét,
 //   2. írj egy átalakítást a MIGRATIONS listába a régi verziószám alá,
 //   3. próbáld ki egy régi mentéssel.
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 const KEY = 'csatlosmester-mentes';
 const BACKUP_KEY = 'csatlosmester-hibas-mentes';
@@ -29,6 +29,20 @@ const MIGRATIONS = {
   3: ({ state, heroPos }) => {
     const wins = state.defeated.length;
     return { heroPos, state: { ...state, threat: wins, roaming: null, roamingAt: wins > 0 ? state.playTime : null } };
+  },
+  // 5: több térkép. A régi térkép az új Völgy közepe lett, 8 mezővel eltolva.
+  4: ({ state, heroPos }) => {
+    const move = (place) => ({ ...place, col: place.col + 8, row: place.row + 8 });
+    const toValley = (place) => ({ ...move(place), map: 'valley' });
+    return {
+      heroPos: move(heroPos),
+      state: {
+        ...state,
+        map: 'valley',
+        wild: state.wild.map(toValley),
+        roaming: state.roaming && toValley(state.roaming),
+      },
+    };
   },
 };
 

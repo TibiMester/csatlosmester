@@ -2,13 +2,13 @@ import { races } from './battle/races.js';
 import { creatures, describeCreature } from './creatures.js';
 import { enemyGroups } from './enemies.js';
 import { levelOf } from './levels.js';
-import { startMap } from './maps/startMap.js';
+import { START_MAP, maps } from './maps/index.js';
 import { isWalkable } from './movement.js';
 import { MAX_THREAT, createRoaming, roamingGroup } from './roaming.js';
 
 const ROAMING_ID = 'roaming';
-const WILD_COUNT = 6; // ennyi csatlós vár egyszerre a térképen
-const WILD_MINIMUM = 3; // ennyi akkor is, ha sokan elmenekültek
+const HOME_MAP = 'valley'; // itt bármelyik nép csatlósai előfordulnak
+const HOME_MINIMUM = 2; // ennyien várnak itt akkor is, ha sokan elmenekültek
 const ROAMING_DELAY = 120; // győzelem után ennyi másodperccel jön kóborló csapat
 const SPACING = 3; // ennyi mezőre legyenek egymástól
 
@@ -16,6 +16,7 @@ const SPACING = 3; // ennyi mezőre legyenek egymástól
 // verziószámot, és átalakítást kell írni a régi mentésekhez.
 export function createGameState() {
   return {
+    map: START_MAP, // melyik térképen van a hős
     playTime: 0, // a térképen töltött idő másodpercben
     team: [], // a csatlósok azonosítói
     dead: [], // a harcban elesett csatlósok: ők már nem térnek vissza
@@ -23,10 +24,10 @@ export function createGameState() {
     fledAt: {}, // melyik lény mikor (playTime) menekült el
     races: {}, // melyik csatlósnak mi a faja ebben a játékban
     xp: {}, // a csatlósok tapasztalati pontjai
-    wild: [], // a térképen várakozó csatlósok: { id, col, row }
+    wild: [], // a térképeken várakozó csatlósok: { id, map, col, row }
     formation: [], // a legutóbbi felállás: { id, col, row }
     threat: 0, // veszélyszint: ettől függ a következő kóborló csapat ereje
-    roaming: null, // a térképen lévő kóborló csapat (roaming.js)
+    roaming: null, // a kóborló csapat és a helye (roaming.js)
     roamingAt: null, // mikor (playTime) jön a következő
   };
 }
@@ -54,32 +55,48 @@ function assignRaces(state, random) {
   }
 }
 
-// Mindig abból a kasztból jön új csatlós, amelyikből a legkevesebb van kint.
+// Minden térképre annyi csatlóst tesz, amennyi oda való (a térkép wild értéke).
+// A népek földjén csak az adott nép csatlósai várnak.
 function fillWild(state, heroPos, random) {
-  const fled = Object.keys(state.fledAt);
-  const goal = Math.max(WILD_MINIMUM, WILD_COUNT - fled.length);
-  while (state.wild.length < goal) {
-    const taken = new Set([...state.team, ...state.dead, ...fled, ...state.wild.map(({ id }) => id)]);
-    const free = Object.keys(creatures).filter((id) => !taken.has(id));
-    if (free.length === 0) return;
-    const sameRole = (id) => state.wild.filter((other) => creatures[other.id].role === creatures[id].role).length;
-    const fewest = Math.min(...free.map(sameRole));
-    placeWild(state, pick(free.filter((id) => sameRole(id) === fewest), random), heroPos, random);
+  for (const [mapId, { wild, race }] of Object.entries(maps)) {
+    const fled = Object.keys(state.fledAt).length;
+    const goal = mapId === HOME_MAP ? Math.max(HOME_MINIMUM, wild - fled) : wild;
+    while (wildOn(state, mapId).length < goal) {
+      const id = pickNewcomer(state, mapId, race, random);
+      if (!id) break;
+      placeWild(state, id, mapId, heroPos, random);
+    }
   }
 }
 
-function placeWild(state, id, heroPos, random) {
-  state.wild.push({ id, ...findSpot(state, heroPos, random) });
+// Abból a kasztból választ, amelyikből a legkevesebb van azon a térképen.
+function pickNewcomer(state, mapId, race, random) {
+  const taken = new Set([...state.team, ...state.dead, ...Object.keys(state.fledAt), ...state.wild.map(({ id }) => id)]);
+  const free = Object.keys(creatures).filter((id) => !taken.has(id) && (!race || state.races[id] === race));
+  if (free.length === 0) return null;
+  const sameRole = (id) => wildOn(state, mapId).filter((other) => creatures[other.id].role === creatures[id].role).length;
+  const fewest = Math.min(...free.map(sameRole));
+  return pick(free.filter((id) => sameRole(id) === fewest), random);
 }
 
-// Véletlen szabad hely, távol a hőstől és a többiektől.
-function findSpot(state, heroPos, random) {
-  const others = [heroPos, ...state.wild, ...visibleGroups(state)];
+export function wildOn(state, mapId) {
+  return state.wild.filter(({ map }) => map === mapId);
+}
+
+function placeWild(state, id, mapId, heroPos, random) {
+  state.wild.push({ id, ...findSpot(state, mapId, heroPos, random) });
+}
+
+// Véletlen szabad hely egy térképen, távol a hőstől és mindentől, ami ott van.
+function findSpot(state, mapId, heroPos, random) {
+  const { tiles, portals, sealed } = maps[mapId];
+  const others = [...wildOn(state, mapId), ...groupsOn(state, mapId), ...portals, ...sealed];
+  if (state.map === mapId) others.push(heroPos);
   const spots = [];
-  startMap.tiles.forEach((line, y) => {
+  tiles.forEach((line, y) => {
     line.forEach((tile, x) => {
-      const spot = { col: x + 0.5, row: y + 0.5 };
-      if (isWalkable(startMap.tiles, spot.col, spot.row)) spots.push(spot);
+      const spot = { map: mapId, col: x + 0.5, row: y + 0.5 };
+      if (isWalkable(tiles, spot.col, spot.row)) spots.push(spot);
     });
   });
   const roomy = spots.filter((spot) => others.every((o) => Math.hypot(o.col - spot.col, o.row - spot.row) >= SPACING));
@@ -144,16 +161,25 @@ export function returnCreatures(state, heroPos, random = Math.random) {
   const returned = Object.keys(state.fledAt).filter((id) => canReturn(state, id));
   for (const id of returned) {
     delete state.fledAt[id];
-    placeWild(state, id, heroPos, random);
+    // Ha a Völgy már tele van, a saját népe földjén bukkan fel.
+    const isFull = wildOn(state, HOME_MAP).length >= maps[HOME_MAP].wild;
+    placeWild(state, id, isFull ? landOf(state.races[id]) : HOME_MAP, heroPos, random);
   }
   return returned;
 }
 
-// A térképen most látható ellenséges csapatok és a helyük.
-export function visibleGroups(state) {
-  const ids = Object.keys(enemyGroups).filter((id) => !state.defeated.includes(id));
-  if (state.roaming) ids.push(ROAMING_ID);
-  return ids.map((id) => ({ id, ...getGroup(state, id).spot }));
+function landOf(race) {
+  return Object.keys(maps).find((id) => maps[id].race === race);
+}
+
+// Az egyik térképen most látható ellenséges csapatok: { id, col, row }.
+export function groupsOn(state, mapId) {
+  const groups = maps[mapId].enemies
+    .filter(({ name }) => !state.defeated.includes(name))
+    .map(({ name, col, row }) => ({ id: name, col, row }));
+  const { roaming } = state;
+  if (roaming?.map === mapId) groups.push({ id: ROAMING_ID, col: roaming.col, row: roaming.row });
+  return groups;
 }
 
 export function getGroup(state, id) {
@@ -163,9 +189,18 @@ export function getGroup(state, id) {
 // Ha eljött az ideje, megjelenik egy új kóborló csapat. Igazat ad vissza, ha most jött.
 export function updateRoaming(state, heroPos, random = Math.random) {
   if (state.roaming || state.roamingAt === null || state.playTime < state.roamingAt) return false;
-  state.roaming = createRoaming(state.threat, findSpot(state, heroPos, random), random);
+  // Ott jelenik meg, ahol a hős jár. A Hajnalvár védett, oda nem mehetnek.
+  const mapId = maps[state.map].wild > 0 ? state.map : HOME_MAP;
+  state.roaming = createRoaming(state.threat, findSpot(state, mapId, heroPos, random), random);
   state.roamingAt = null;
   return true;
+}
+
+// Átlép egy átjárón. Visszaadja a hős új helyét.
+export function travel(state, { to, target }) {
+  state.map = to;
+  const { col, row } = maps[to].portals.find(({ name }) => name === target);
+  return { col, row };
 }
 
 export function allGroupsDefeated(state) {

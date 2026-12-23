@@ -22,7 +22,7 @@ const STAGES = [
 const budgetOf = (threat) => 2.2 + threat * 1.3;
 const powerOf = (threat) => 1 + (threat - 1) * 0.03;
 
-// Véletlenül válogat a keretből. Ezt az eredményt mentjük el.
+// spot: { map, col, row }. Véletlenül válogat a keretből. Az eredményt mentjük el.
 export function createRoaming(threat, spot, random = Math.random) {
   const members = [];
   let budget = budgetOf(threat);
@@ -37,14 +37,13 @@ export function createRoaming(threat, spot, random = Math.random) {
 }
 
 // Ugyanolyan leírást ad, mint amilyenek az enemies.js állandó csapatai.
-export function roamingGroup({ col, row, threat, members }) {
+export function roamingGroup({ threat, members }) {
   const stage = STAGES.findLast(({ from }) => threat >= from);
   const strongest = members.reduce((best, enemy) => (COST[enemy] > COST[best] ? enemy : best));
   return {
     ...stage,
     name: 'Kóborló csapat',
     leader: strongest,
-    spot: { col, row },
     power: powerOf(threat),
     fighters: placeMembers(members),
   };

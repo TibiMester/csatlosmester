@@ -1,12 +1,12 @@
 import { screenToGrid } from './iso.js';
-import { TILE } from './maps/startMap.js';
+import { TILES } from './maps/tiles.js';
 
 // Ekkora helyet foglal a hős a talajon (egy mező = 1).
 const HERO_RADIUS = 0.22;
 
-// Csak fűre lehet lépni. A térkép széle is akadály.
+// Hogy mire lehet lépni, azt a tiles.js mondja meg. A térkép széle is akadály.
 export function isWalkable(tiles, col, row) {
-  return tiles[Math.floor(row)]?.[Math.floor(col)] === TILE.GRASS;
+  return Boolean(TILES[tiles[Math.floor(row)]?.[Math.floor(col)]]?.walkable);
 }
 
 // Elfér-e itt a hős?

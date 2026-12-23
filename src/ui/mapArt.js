@@ -1,0 +1,152 @@
+import { TILE_H, TILE_W, gridToScreen } from '../iso.js';
+import { TILES } from '../maps/tiles.js';
+
+// A térkép rajza. A talaj egyetlen nagy kép, a kiemelkedő dolgok (falak, fák)
+// külön képek, hogy a hős mögéjük és eléjük is állhasson.
+
+const css = (color, light = 1) => {
+  const channel = (shift) => Math.min(255, Math.round(((color >> shift) & 255) * light));
+  return `rgb(${channel(16)}, ${channel(8)}, ${channel(0)})`;
+};
+
+function diamond(context, x, y, fill) {
+  context.fillStyle = fill;
+  polygon(context, [x, y, x + TILE_W / 2, y + TILE_H / 2, x, y + TILE_H, x - TILE_W / 2, y + TILE_H / 2]);
+}
+
+function polygon(context, points) {
+  context.beginPath();
+  for (let i = 0; i < points.length; i += 2) context.lineTo(points[i], points[i + 1]);
+  context.closePath();
+  context.fill();
+}
+
+function circle(context, x, y, radius, fill) {
+  context.fillStyle = fill;
+  context.beginPath();
+  context.arc(x, y, radius, 0, Math.PI * 2);
+  context.fill();
+}
+
+// Megrajzolja a térkép talaját egy képre. Ha már kész van, a régit használja.
+// Visszaadja a kép nevét és azt, hogy hol van rajta a (0, 0) pont.
+export function createGround(scene, mapId, tiles) {
+  const key = `ground-${mapId}`;
+  const originX = (tiles.length * TILE_W) / 2;
+  if (!scene.textures.exists(key)) {
+    const texture = scene.textures.createCanvas(key, ((tiles.length + tiles[0].length) * TILE_W) / 2, ((tiles.length + tiles[0].length) * TILE_H) / 2);
+    const context = texture.getContext();
+    forEachTile(tiles, (tile, col, row) => {
+      const { x, y } = gridToScreen(col, row);
+      // Enyhe árnyalatkülönbség, hogy ne legyen egyhangú a talaj.
+      const light = 0.95 + ((col * 7 + row * 13 + ((col * row) % 5)) % 5) * 0.025;
+      diamond(context, x + originX, y, css(TILES[tile].color, light));
+    });
+    texture.refresh();
+  }
+  return { key, originX };
+}
+
+// Falak, sziklák, fák és más álló tárgyak.
+export function createScenery(scene, tiles) {
+  forEachTile(tiles, (tile, col, row) => {
+    const { block, prop } = TILES[tile];
+    if (!block && !prop) return;
+    const { x, y } = gridToScreen(col + 0.5, row + 0.5); // a mező közepe
+    const key = `scenery-${tile}`;
+    if (!scene.textures.exists(key)) drawScenery(scene, key, TILES[tile]);
+    scene.add.image(x, y + TILE_H / 2, key).setOrigin(0.5, 1).setDepth(y);
+  });
+}
+
+function forEachTile(tiles, callback) {
+  tiles.forEach((line, row) => line.forEach((tile, col) => tile && callback(tile, col, row)));
+}
+
+// A kép alja a mező alsó csúcsa.
+function drawScenery(scene, key, { block, prop, color }) {
+  const height = block ?? 56;
+  const texture = scene.textures.createCanvas(key, TILE_W, TILE_H + height);
+  const context = texture.getContext();
+  const bottom = TILE_H + height;
+  if (block) drawBlock(context, block, color);
+  else PROPS[prop](context, TILE_W / 2, bottom - TILE_H / 2);
+  texture.refresh();
+}
+
+function drawBlock(context, height, color) {
+  const middle = TILE_W / 2;
+  const half = TILE_H / 2;
+  context.fillStyle = css(color, 0.7);
+  polygon(context, [0, half, middle, TILE_H, middle, TILE_H + height, 0, half + height]);
+  context.fillStyle = css(color, 0.5);
+  polygon(context, [TILE_W, half, middle, TILE_H, middle, TILE_H + height, TILE_W, half + height]);
+  diamond(context, middle, 0, css(color));
+}
+
+// (x, y): a mező közepe a képen.
+const PROPS = {
+  pillar(context, x, y) {
+    context.fillStyle = '#9fa3b8';
+    context.fillRect(x - 9, y - 50, 18, 52);
+    context.fillStyle = '#6d7087';
+    context.fillRect(x + 2, y - 50, 7, 52);
+    context.fillStyle = '#c3c6d6';
+    context.fillRect(x - 13, y - 54, 26, 7);
+    context.fillRect(x - 13, y - 2, 26, 6);
+  },
+  bones(context, x, y) {
+    context.fillStyle = '#f1e6cf';
+    context.fillRect(x - 12, y, 16, 3);
+    context.fillRect(x - 6, y - 5, 3, 13);
+    circle(context, x + 9, y, 5, '#f1e6cf');
+  },
+  crystal(context, x, y) {
+    context.fillStyle = '#7fe0e8';
+    polygon(context, [x - 14, y + 3, x - 9, y - 20, x - 3, y + 5]);
+    polygon(context, [x + 4, y + 6, x + 12, y - 14, x + 16, y + 3]);
+    context.fillStyle = '#c4f6f8';
+    polygon(context, [x - 6, y + 6, x + 1, y - 34, x + 8, y + 6]);
+  },
+  tree(context, x, y) {
+    context.fillStyle = '#5b3d28';
+    context.fillRect(x - 4, y - 14, 8, 18);
+    circle(context, x, y - 26, 19, '#2c5a34');
+    circle(context, x - 5, y - 33, 13, '#3b7443');
+  },
+  flower(context, x, y) {
+    [[-10, 2, '#ffd9ec'], [4, -4, '#ffe066'], [9, 5, '#c4b1ff']].forEach(([dx, dy, color]) => circle(context, x + dx, y + dy, 3, color));
+  },
+  mushroom(context, x, y) {
+    context.fillStyle = '#cfd6ee';
+    context.fillRect(x - 3, y - 18, 7, 21);
+    context.fillStyle = '#7fd8ff';
+    context.beginPath();
+    context.ellipse(x, y - 18, 16, 11, 0, Math.PI, 0);
+    context.fill();
+    circle(context, x - 6, y - 22, 2.5, '#e9fbff');
+    circle(context, x + 5, y - 24, 2, '#e9fbff');
+  },
+};
+
+const PORTAL_COLORS = { orc: 0x8fbf4a, dwarf: 0xe08a52, forest: 0xffe9a8, night: 0xb79cff };
+
+// Átjáró. A portál a cél színével ragyog, az alagút sötét lyuk.
+export function createPortal(scene, { kind, type, to, col, row }, homeRace) {
+  const { x, y } = gridToScreen(col, row);
+  if (kind === 'tunnel') {
+    scene.add.ellipse(x, y, 46, 24, 0x2b2320).setDepth(y - 20);
+    scene.add.ellipse(x, y + 2, 34, 16, 0x050405).setDepth(y - 20);
+    return;
+  }
+  if (kind === 'gate' || type === 'sealed') {
+    const dark = type === 'sealed';
+    scene.add.rectangle(x, y - 30, 40, 60, dark ? 0x120a1c : 0x6b4a35).setStrokeStyle(4, dark ? 0x4a2050 : 0x3d2a1e).setDepth(y - 1);
+    if (dark) scene.add.circle(x, y - 34, 6, 0xff2d4a).setDepth(y - 1);
+    return;
+  }
+  const color = PORTAL_COLORS[to] ?? PORTAL_COLORS[homeRace];
+  scene.add.ellipse(x, y, 52, 26, color, 0.35).setDepth(y - 20);
+  const ring = scene.add.ellipse(x, y - 30, 38, 58, color, 0.45).setStrokeStyle(4, color).setDepth(y - 1);
+  scene.tweens.add({ targets: ring, scaleX: 0.86, alpha: 0.7, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+}
