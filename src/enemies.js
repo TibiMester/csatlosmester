@@ -45,7 +45,7 @@ export const enemyGroups = {
     level: 'könnyű',
     advised: 2,
     advisedLevel: 1,
-    power: 1.4,
+    power: 1,
     xp: 1,
     leader: 'whelp',
     fighters: [
