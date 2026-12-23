@@ -1,0 +1,600 @@
+{
+ "type": "map",
+ "version": "1.10",
+ "tiledversion": "1.11.0",
+ "orientation": "isometric",
+ "renderorder": "right-down",
+ "infinite": false,
+ "compressionlevel": -1,
+ "width": 27,
+ "height": 53,
+ "tilewidth": 64,
+ "tileheight": 32,
+ "nextlayerid": 3,
+ "nextobjectid": 17,
+ "properties": [
+  {
+   "name": "name",
+   "type": "string",
+   "value": "Árnyvár"
+  },
+  {
+   "name": "background",
+   "type": "string",
+   "value": "#08060f"
+  },
+  {
+   "name": "wild",
+   "type": "int",
+   "value": 0
+  }
+ ],
+ "tilesets": [
+  {
+   "firstgid": 1,
+   "name": "csempek",
+   "image": "tileset.png",
+   "imagewidth": 512,
+   "imageheight": 128,
+   "tilewidth": 64,
+   "tileheight": 32,
+   "tilecount": 32,
+   "columns": 8,
+   "margin": 0,
+   "spacing": 0,
+   "tiles": [
+    {
+     "id": 0,
+     "type": "fű"
+    },
+    {
+     "id": 1,
+     "type": "víz"
+    },
+    {
+     "id": 2,
+     "type": "szikla"
+    },
+    {
+     "id": 3,
+     "type": "ösvény"
+    },
+    {
+     "id": 4,
+     "type": "kőpadló"
+    },
+    {
+     "id": 5,
+     "type": "várfal"
+    },
+    {
+     "id": 6,
+     "type": "oszlop"
+    },
+    {
+     "id": 7,
+     "type": "homok"
+    },
+    {
+     "id": 8,
+     "type": "vörös szikla"
+    },
+    {
+     "id": 9,
+     "type": "csontok"
+    },
+    {
+     "id": 10,
+     "type": "barlangpadló"
+    },
+    {
+     "id": 11,
+     "type": "barlangfal"
+    },
+    {
+     "id": 12,
+     "type": "láva"
+    },
+    {
+     "id": 13,
+     "type": "kristály"
+    },
+    {
+     "id": 14,
+     "type": "erdőtalaj"
+    },
+    {
+     "id": 15,
+     "type": "fa"
+    },
+    {
+     "id": 16,
+     "type": "virág"
+    },
+    {
+     "id": 17,
+     "type": "láp"
+    },
+    {
+     "id": 18,
+     "type": "sötét víz"
+    },
+    {
+     "id": 19,
+     "type": "holdgomba"
+    },
+    {
+     "id": 20,
+     "type": "híd"
+    },
+    {
+     "id": 21,
+     "type": "szőnyeg"
+    },
+    {
+     "id": 22,
+     "type": "sátor"
+    },
+    {
+     "id": 23,
+     "type": "tábortűz"
+    },
+    {
+     "id": 24,
+     "type": "sötét járat"
+    },
+    {
+     "id": 25,
+     "type": "fekete fal"
+    },
+    {
+     "id": 26,
+     "type": "fekete kőpadló"
+    },
+    {
+     "id": 27,
+     "type": "lila láng"
+    },
+    {
+     "id": 28,
+     "type": "sötét szőnyeg"
+    }
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "id": 1,
+   "name": "talaj",
+   "type": "tilelayer",
+   "x": 0,
+   "y": 0,
+   "width": 27,
+   "height": 53,
+   "opacity": 1,
+   "visible": true,
+   "data": [
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,0,0,0,0,0,
+0,0,0,0,0,26,28,27,27,27,27,27,27,29,27,27,27,27,27,27,28,26,0,0,0,0,0,
+0,0,0,0,0,26,27,27,27,27,27,27,27,29,27,27,27,27,27,27,27,26,0,0,0,0,0,
+0,0,0,0,0,26,27,27,27,27,27,27,27,29,27,27,27,27,27,27,27,26,0,0,0,0,0,
+0,0,0,0,0,26,27,27,27,28,27,27,27,29,27,27,27,28,27,27,27,26,0,0,0,0,0,
+0,0,0,0,0,26,27,27,27,27,27,27,27,29,27,27,27,27,27,27,27,26,0,0,0,0,0,
+0,0,0,0,0,26,27,27,27,27,27,27,27,29,27,27,27,27,27,27,27,26,0,0,0,0,0,
+0,0,0,0,0,26,28,27,27,27,27,27,27,29,27,27,27,27,27,27,28,26,0,0,0,0,0,
+0,0,0,0,26,26,26,26,26,26,26,26,27,29,27,26,26,26,26,26,26,26,26,0,0,0,0,
+0,0,0,0,26,28,27,27,27,27,27,27,27,29,27,27,27,27,27,27,27,28,26,0,0,0,0,
+0,0,0,0,26,27,27,27,27,27,27,27,27,29,27,27,27,27,27,27,27,27,26,0,0,0,0,
+0,0,0,0,26,27,27,27,27,27,27,27,27,29,27,27,27,27,27,27,27,27,26,0,0,0,0,
+0,0,0,0,26,27,27,27,28,27,27,27,27,29,27,27,27,27,28,27,27,27,26,0,0,0,0,
+0,0,0,0,26,27,27,27,27,27,27,27,27,29,27,27,27,27,27,27,27,27,26,0,0,0,0,
+0,0,0,0,26,27,27,27,27,27,27,27,27,29,27,27,27,27,27,27,27,27,26,0,0,0,0,
+0,0,0,0,26,28,27,27,27,27,27,27,27,29,27,27,27,27,27,27,27,28,26,0,0,0,0,
+0,0,0,0,26,26,26,26,26,26,26,26,27,29,27,26,26,26,26,26,26,26,26,0,0,0,0,
+0,0,0,0,0,0,0,26,28,27,27,27,27,29,27,27,27,27,28,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,27,27,27,27,27,29,27,27,27,27,27,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,27,27,27,27,27,29,27,27,27,27,27,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,27,27,27,27,27,29,27,27,27,27,27,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,28,27,27,27,27,29,27,27,27,27,28,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,26,26,26,26,27,29,27,26,26,26,26,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,28,27,27,27,27,29,27,27,27,27,28,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,27,27,27,27,27,29,27,27,27,27,27,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,27,27,27,27,27,29,27,27,27,27,27,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,27,27,27,27,27,29,27,27,27,27,27,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,28,27,27,27,27,29,27,27,27,27,28,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,26,26,26,26,27,29,27,26,26,26,26,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,28,27,27,27,27,29,27,27,27,27,28,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,27,27,27,27,27,29,27,27,27,27,27,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,27,27,27,27,27,29,27,27,27,27,27,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,27,27,27,27,27,29,27,27,27,27,27,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,28,27,27,27,27,29,27,27,27,27,28,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,26,26,26,26,26,27,29,27,26,26,26,26,26,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,26,27,27,27,27,29,27,27,27,27,26,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,26,27,27,27,27,29,27,27,27,27,26,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,26,27,27,27,27,29,27,27,27,27,26,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,26,27,27,27,27,29,27,27,27,27,26,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,26,26,26,26,26,26,26,26,26,26,26,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+  },
+  {
+   "id": 2,
+   "name": "objektumok",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "objects": [
+    {
+     "id": 1,
+     "name": "castle",
+     "type": "portal",
+     "point": true,
+     "x": 432,
+     "y": 1616,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "castle"
+      },
+      {
+       "name": "target",
+       "type": "string",
+       "value": "shadowgate"
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "gate"
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "orcDoor",
+     "type": "door",
+     "point": true,
+     "x": 400,
+     "y": 1488,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "width",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "race",
+       "type": "string",
+       "value": "orc"
+      },
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "door:orc"
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "dwarfDoor",
+     "type": "door",
+     "point": true,
+     "x": 400,
+     "y": 1296,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "width",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "race",
+       "type": "string",
+       "value": "dwarf"
+      },
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "door:dwarf"
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "forestDoor",
+     "type": "door",
+     "point": true,
+     "x": 400,
+     "y": 1104,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "width",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "race",
+       "type": "string",
+       "value": "forest"
+      },
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "door:forest"
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "nightDoor",
+     "type": "door",
+     "point": true,
+     "x": 400,
+     "y": 912,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "width",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "race",
+       "type": "string",
+       "value": "night"
+      },
+      {
+       "name": "opens",
+       "type": "string",
+       "value": "door:night"
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "guardDoor",
+     "type": "door",
+     "point": true,
+     "x": 400,
+     "y": 656,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "width",
+       "type": "int",
+       "value": 3
+      },
+      {
+       "name": "group",
+       "type": "string",
+       "value": "gateGuards"
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "gateGuards",
+     "type": "enemy",
+     "point": true,
+     "x": 432,
+     "y": 784,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "shadowKeep"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "doors,guards"
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "name": "mirrorTeam",
+     "type": "enemy",
+     "point": true,
+     "x": 432,
+     "y": 496,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "shadowKeep"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "mirror"
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "throneDoor",
+     "type": "sealed",
+     "point": true,
+     "x": 432,
+     "y": 432,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "A trónterem ajtaja. Odabentről egy hang: „Húsz éve nem kopogott senki.”"
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "bogra",
+     "type": "npc",
+     "point": true,
+     "x": 304,
+     "y": 1520,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 11,
+     "name": "urg",
+     "type": "npc",
+     "point": true,
+     "x": 496,
+     "y": 1520,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "flag",
+       "type": "string",
+       "value": "drumShared"
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "samu",
+     "type": "npc",
+     "point": true,
+     "x": 304,
+     "y": 1328,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "flag",
+       "type": "string",
+       "value": "!wallClosed"
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "borbala",
+     "type": "npc",
+     "point": true,
+     "x": 304,
+     "y": 1328,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "flag",
+       "type": "string",
+       "value": "wallClosed"
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "name": "moha",
+     "type": "npc",
+     "point": true,
+     "x": 304,
+     "y": 1136,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 15,
+     "name": "rege",
+     "type": "npc",
+     "point": true,
+     "x": 304,
+     "y": 944,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 16,
+     "name": "mirrorVoice",
+     "type": "npc",
+     "point": true,
+     "x": 336,
+     "y": 560,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "shadowKeep"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "mirror"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

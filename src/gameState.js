@@ -4,6 +4,7 @@ import { enemyGroups } from './enemies.js';
 import { takeItem } from './inventory.js';
 import { levelOf } from './levels.js';
 import { START_MAP, maps } from './maps/index.js';
+import { mirrorFighters } from './mirror.js';
 import { isWalkable } from './movement.js';
 import { removePotion } from './potions.js';
 import { countRoaming, createStory, hasFlag, isRevealed, updateStory, waitingShade } from './quests.js';
@@ -14,6 +15,7 @@ const HOME_MAP = 'valley'; // itt bármelyik nép csatlósai előfordulnak
 const HOME_MINIMUM = 2; // ennyien várnak itt akkor is, ha sokan elmenekültek
 const ROAMING_DELAY = 120; // győzelem után ennyi másodperccel jön kóborló csapat
 const CLOVER_GOLD = 10; // ennyi aranyat hoz a Szerencselóhere
+const CLOSED_DOOR = 0; // üres mező: nem lehet rálépni
 const SPACING = 3; // ennyi mezőre legyenek egymástól
 
 // A játék állása. A save.js menti el: ha itt változik valami, ott növelni kell a
@@ -206,6 +208,7 @@ export function groupsOn(state, mapId) {
 export function getGroup(state, id) {
   if (id === ROAMING_ID) return roamingGroup(state.roaming);
   const group = enemyGroups[id];
+  if (id === 'mirrorTeam') return { ...group, fighters: mirrorFighters(state.team.map((member) => getCreature(state, member))) };
   const isHelped = group.helped && hasFlag(state, group.helped.flag);
   return isHelped ? { ...group, power: group.helped.power } : group;
 }
@@ -225,6 +228,29 @@ export function travel(state, { to, target }) {
   state.map = to;
   const { col, row } = maps[to].portals.find(({ name }) => name === target);
   return { col, row };
+}
+
+// Az egyik térkép most használható átjárói és zárt kapui.
+export function portalsOn(state, mapId) {
+  return maps[mapId].portals.filter((place) => isRevealed(state, place));
+}
+
+export function sealedOn(state, mapId) {
+  return maps[mapId].sealed.filter((place) => isRevealed(state, place));
+}
+
+// A még zárt ajtók által elfoglalt mezők: { col, row, race }.
+export function closedDoorsOn(state, mapId) {
+  return maps[mapId].doors
+    .filter(({ opens, group }) => !hasFlag(state, opens) && !state.defeated.includes(group))
+    .flatMap(({ col, row, width, race }) => Array.from({ length: width }, (_, i) => ({ col: col + i, row, race })));
+}
+
+// A térkép mezői úgy, hogy a zárt ajtókon nem lehet átmenni.
+export function tilesOn(state, mapId) {
+  const tiles = maps[mapId].tiles.map((line) => [...line]);
+  for (const { col, row } of closedDoorsOn(state, mapId)) tiles[Math.floor(row)][Math.floor(col)] = CLOSED_DOOR;
+  return tiles;
 }
 
 // Az egyik térképen még kinyitatlan ládák.

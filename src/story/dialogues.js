@@ -243,6 +243,46 @@ function plantAcorn(state) {
   return `Elültetted Makk Marcit! Minden csatlósod +1 TP\nJutalom: Makk Marci kalapja és ${potion ? `2 ${potions[potion].name}` : `${gold} arany`}`;
 }
 
+// Az Árnyvárban a négy nép követei nyitják az ajtókat.
+const inKeep = (state) => state.map === 'shadow';
+
+function openDoor(state, race) {
+  addFlag(state, `door:${race}`);
+  // Ha az orkok összefogtak, és a törpök kiszabadultak, együtt segítenek a kapuőrök ellen.
+  if (hasFlag(state, 'drumShared') && !hasFlag(state, 'wallClosed')) addFlag(state, 'alliesAtGate');
+  const task = updateStory(state);
+  if (!task) return 'Kinyílt az ajtó!';
+  return hasFlag(state, 'alliesAtGate') ? `A népek veled tartanak, a kapuőrök meginogtak!\n${task}` : task;
+}
+
+// lines: ezt mondja, mielőtt kinyitja az ajtót, opened: ezt utána.
+function envoy(race, { lines, opened }) {
+  return [
+    {
+      when: (state) => inKeep(state) && !hasFlag(state, `door:${race}`),
+      hasNews: true,
+      lines,
+      effect: (state) => openDoor(state, race),
+    },
+    { when: inKeep, lines: opened },
+  ];
+}
+
+const orcEnvoys = envoy('orc', {
+  lines: (state) =>
+    hasFlag(state, 'drumShared')
+      ? [
+          ['bogra', 'Itt vagyunk, csatlósmester. Mindkét törzs. Urg főzött az útra.'],
+          ['urg', 'Bogra kétszer kért belőle!'],
+          ['bogra', 'Mert hideg volt! ...Na, segíts, te nagy melák. Ezt az ajtót ketten kell kinyitni.'],
+        ]
+      : [
+          ['bogra', 'Eljöttem. Urg nem jött el. Egyikünk még mindig sértett a dob miatt, és most épp ő az.'],
+          ['bogra', 'De megígértem, hogy itt leszek, és egy ork tartja a szavát. Félre az útból! Ezt az ajtót fejjel is kinyitom.'],
+        ],
+  opened: (state) => [['bogra', hasFlag(state, 'drumShared') ? 'Menj csak! Ha baj van, dobolunk.' : 'Menj! Én itt maradok, és figyelem, ki jön utánad.']],
+});
+
 export const dialogues = {
   orso: [
     {
@@ -294,14 +334,19 @@ export const dialogues = {
       effect: (state) => addFlag(state, 'orsoNight'),
     },
     {
-      when: (state) => state.story.lights.length === 4 && !hasFlag(state, 'orsoAll') && Boolean(stageOf(state, 'fourLights')),
+      when: (state) => state.story.lights.length === 4 && Boolean(stageOf(state, 'fourLights')) && !stageOf(state, 'shadowKeep'),
       hasNews: true,
       lines: [
         ['orso', 'Mind a négy fény ég! Nézd a szilánkot... úgy ragyog, mint régen a Hajnalkő.'],
-        ['orso', 'Érzed, hogy remeg a padló? Az Árnyvár kapuja mozdul. Még nem nyílt ki, de már tudja, hogy jössz.'],
-        ['orso', 'Készülj fel! Odabent nemcsak árnyak várnak. Ott van ő is. Az, aki egyszer a barátom volt.'],
+        ['orso', 'Hallod? Megmozdult a kapu! Húsz éve őrzöm, és húsz éve félek ettől a hangtól.'],
+        ['orso', 'Odabent négy ajtó van. Üzentem a népeknek, a követeik már ott várnak rád.'],
+        ['orso', 'És ott van ő is. Aki egyszer a barátom volt. Bármit találsz odabent, gyere vissza, és meséld el!'],
       ],
-      effect: (state) => addFlag(state, 'orsoAll'),
+      effect(state) {
+        setStage(state, 'fourLights', 'done');
+        setStage(state, 'shadowKeep', 'doors');
+        return 'Kinyílt az Árnyvár kapuja a vár északkeleti végében!';
+      },
     },
     {
       when: (state) => !stageOf(state, 'fourLights'),
@@ -347,6 +392,7 @@ export const dialogues = {
   ],
 
   bogra: [
+    ...orcEnvoys,
     {
       when: stage('warDrum', 'peace'),
       hasNews: true,
@@ -396,6 +442,7 @@ export const dialogues = {
   ],
 
   urg: [
+    ...orcEnvoys,
     { when: stage('warDrum', 'peace'), hasNews: true, lines: peaceLines, effect: lightOrcs },
     {
       when: stage('warDrum', 'drum'),
@@ -456,6 +503,13 @@ export const dialogues = {
   ],
 
   borbala: [
+    ...envoy('dwarf', {
+      lines: [
+        ['borbala', 'Egyedül jöttem. Heten jöttek volna velem, ha akkor másképp döntünk. Hoztam a nevüket, felvésve egy kőre.'],
+        ['borbala', 'Nem azért mondom, hogy fájjon. Azért, hogy itt legyenek ők is. Állj félre, kinyitom.'],
+      ],
+      opened: [['borbala', 'Ha odabent valakit falak mögött találsz... ezt az egyet ne hagyd ott.']],
+    }),
     {
       when: (state) => !stageOf(state, 'walledIn'),
       hasNews: true,
@@ -585,6 +639,14 @@ export const dialogues = {
   ],
 
   samu: [
+    ...envoy('dwarf', {
+      lines: [
+        ['samu', 'Kopp, kopp-kopp, kopp! Megismersz? Mind a heten eljöttünk. Kopogi hozta a szendvicseket.'],
+        ['samu', 'Tudod, mi a bajom ezzel az ajtóval? Hogy valaki belülről zárta be. Az ilyet ismerem.'],
+        ['samu', 'Aki magát falazza be, annak is jár, hogy valaki kopogjon. Hátrébb, nyitom!'],
+      ],
+      opened: [['samu', 'Itt leszünk, és énekelünk. Hogy tudd, merre van kifelé.']],
+    }),
     {
       when: () => true,
       hasNews: true,
@@ -679,6 +741,18 @@ export const dialogues = {
   ],
 
   moha: [
+    ...envoy('forest', {
+      lines: (state) => [
+        ['moha', 'Itt semmi sem nő. Még a moha sem, pedig én csak tudom. De hoztam egy magot a zsebemben.'],
+        hasFlag(state, 'memoryTaken')
+          ? ['moha', 'Nálad van az Ősfa levele? Vigyázz rá! Lehet, hogy odabent ez az egyetlen élő dolog.']
+          : hasFlag(state, 'memoryKept')
+            ? ['moha', 'Az Ősfa azt üzeni, hogy őrzi a levelet. Ha Morvan egyszer látni akarja, tudja, hol keresse.']
+            : ['moha', 'Az egész erdő a sündisznós történetet meséli. Ha elég hangosan suttognak, talán idáig elhallatszik.'],
+        ['moha', 'Az ajtó is fából van, látod? Szegény. Megkérem szépen, hogy nyíljon ki.'],
+      ],
+      opened: [['moha', 'Azt mondta, régen tölgy volt, és Kerekesnek hívták. Mindenkinek van neve, csak meg kell kérdezni.']],
+    }),
     {
       when: (state) => !stageOf(state, 'lostNames'),
       hasNews: true,
@@ -861,6 +935,18 @@ export const dialogues = {
   ],
 
   rege: [
+    ...envoy('night', {
+      lines: (state) => [
+        ['rege', 'Érzed a ködöt? Itt sűrűbb, mint nálunk. Húsz év el nem mondott búcsúja.'],
+        hasFlag(state, 'mistKept')
+          ? ['rege', 'Nálad van az a marék köd. Odabent valaki tornyot épített ilyenből. Ne feledd, hogyan kezdte!']
+          : hasFlag(state, 'mistForgiven')
+            ? ['rege', 'Te bocsánatot kértél, és kiderült, hogy nem is kellett volna. Ő sosem merte megkérdezni.']
+            : ['rege', 'Te el tudtál búcsúzni. Ő nem. Ennyi köztetek a különbség. Nem több.'],
+        ['rege', 'Ez az utolsó ajtó. Mögötte már az őrei állnak. Készülj fel, mielőtt továbbmész!'],
+      ],
+      opened: [['rege', 'Hagyok itt egy lámpást. Hogy visszatalálj. És hogy ő is, ha akar.']],
+    }),
     {
       when: (state) => !stageOf(state, 'mistDead'),
       hasNews: true,
@@ -968,6 +1054,18 @@ export const dialogues = {
       },
     },
     { when: () => true, lines: [['konder', 'Horr... pfű... Mi? Nem aludtam! Csak kóstoltam.']] },
+  ],
+
+  mirrorVoice: [
+    {
+      when: () => true,
+      lines: [
+        ['mirrorVoice', 'Nézz meg minket! Mi te vagyunk. Ugyanazok a karok, ugyanazok a kardok. Csak minket nem lehet elveszíteni.'],
+        ['hero', 'És egymást ismeritek?'],
+        ['mirrorVoice', '...Minek ismernénk egymást?'],
+        ['hero', 'Akkor nem mi vagytok.'],
+      ],
+    },
   ],
 
   csimbok: [

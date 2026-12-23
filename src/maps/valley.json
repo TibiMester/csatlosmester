@@ -142,6 +142,22 @@
     {
      "id": 24,
      "type": "sötét járat"
+    },
+    {
+     "id": 25,
+     "type": "fekete fal"
+    },
+    {
+     "id": 26,
+     "type": "fekete kőpadló"
+    },
+    {
+     "id": 27,
+     "type": "lila láng"
+    },
+    {
+     "id": 28,
+     "type": "sötét szőnyeg"
     }
    ]
   }

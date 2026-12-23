@@ -125,6 +125,15 @@ const PROPS = {
     context.fillStyle = '#2b120d';
     polygon(context, [x - 14, y + 9, x - 5, y - 16, x - 3, y + 11]);
   },
+  brazier(context, x, y) {
+    context.fillStyle = '#15101f';
+    context.fillRect(x - 4, y - 18, 8, 20);
+    context.fillRect(x - 11, y - 22, 22, 6);
+    context.fillStyle = '#b14dff';
+    polygon(context, [x - 9, y - 22, x, y - 50, x + 9, y - 22]);
+    context.fillStyle = '#ead1ff';
+    polygon(context, [x - 4, y - 22, x, y - 36, x + 4, y - 22]);
+  },
   campfire(context, x, y) {
     context.fillStyle = '#5b3d28';
     context.fillRect(x - 13, y, 26, 5);
@@ -198,24 +207,44 @@ export function createWall(scene) {
   return wall;
 }
 
-const PORTAL_COLORS = { orc: 0x8fbf4a, dwarf: 0xe08a52, forest: 0xffe9a8, night: 0xb79cff };
+const PORTAL_COLORS = { orc: 0x8fbf4a, dwarf: 0xe08a52, forest: 0xffe9a8, night: 0xb79cff, shadow: 0xb14dff };
 
-// Átjáró. A portál a cél színével ragyog, az alagút sötét lyuk.
+// Zárt ajtó egy mezője, a nép színével ragyogó pecséttel.
+export function createDoor(scene, race) {
+  const color = PORTAL_COLORS[race ?? 'shadow'];
+  const w = TILE_W / 2;
+  const h = TILE_H / 2;
+  const height = 46;
+  const side = (points, fill) => scene.add.polygon(0, 0, points, fill).setOrigin(0);
+  return scene.add.container(0, 0, [
+    side([-w, -height, 0, h - height, 0, h, -w, 0], 0x1c1430),
+    side([w, -height, 0, h - height, 0, h, w, 0], 0x130d22),
+    side([0, -h - height, w, -height, 0, h - height, -w, -height], color),
+    scene.add.circle(-w / 2, -height / 2 + h / 2, 7, color),
+  ]);
+}
+
+// Átjáró. A portál a cél színével ragyog, az alagút sötét lyuk. Visszaadja a
+// kirajzolt részeket.
 export function createPortal(scene, { kind, type, to, col, row }, homeRace) {
   const { x, y } = gridToScreen(col, row);
   if (kind === 'tunnel') {
-    scene.add.ellipse(x, y, 46, 24, 0x2b2320).setDepth(y - 20);
-    scene.add.ellipse(x, y + 2, 34, 16, 0x050405).setDepth(y - 20);
-    return;
+    return [
+      scene.add.ellipse(x, y, 46, 24, 0x2b2320).setDepth(y - 20),
+      scene.add.ellipse(x, y + 2, 34, 16, 0x050405).setDepth(y - 20),
+    ];
   }
   if (kind === 'gate' || type === 'sealed') {
-    const dark = type === 'sealed';
-    scene.add.rectangle(x, y - 30, 40, 60, dark ? 0x120a1c : 0x6b4a35).setStrokeStyle(4, dark ? 0x4a2050 : 0x3d2a1e).setDepth(y - 1);
-    if (dark) scene.add.circle(x, y - 34, 6, 0xff2d4a).setDepth(y - 1);
-    return;
+    const isSealed = type === 'sealed';
+    const isDark = isSealed || to === 'shadow';
+    const gate = scene.add.rectangle(x, y - 30, 40, 60, isDark ? 0x120a1c : 0x6b4a35).setStrokeStyle(4, isDark ? 0x4a2050 : 0x3d2a1e).setDepth(y - 1);
+    if (isSealed) return [gate, scene.add.circle(x, y - 34, 6, 0xff2d4a).setDepth(y - 1)];
+    if (isDark) return [gate, scene.add.rectangle(x, y - 28, 24, 46, PORTAL_COLORS.shadow, 0.55).setDepth(y - 1)];
+    return [gate];
   }
   const color = PORTAL_COLORS[to] ?? PORTAL_COLORS[homeRace];
-  scene.add.ellipse(x, y, 52, 26, color, 0.35).setDepth(y - 20);
+  const glow = scene.add.ellipse(x, y, 52, 26, color, 0.35).setDepth(y - 20);
   const ring = scene.add.ellipse(x, y - 30, 38, 58, color, 0.45).setStrokeStyle(4, color).setDepth(y - 1);
   scene.tweens.add({ targets: ring, scaleX: 0.86, alpha: 0.7, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  return [glow, ring];
 }

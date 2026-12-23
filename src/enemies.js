@@ -21,9 +21,14 @@ export const enemies = {
     stats: { life: 190, damage: 20, attackTime: 0.8, range: 1, moveTime: 0.22 },
   },
   lord: {
-    name: 'Árnyúr',
+    name: 'Sötétmarok',
     look: { body: 0x14061f, head: 0xff1f3d, scale: 1.7 },
     stats: { life: 1250, damage: 40, attackTime: 1.3, range: 1, moveTime: 0.6, ability: 'whirl' },
+  },
+  gatekeeper: {
+    name: 'Kapuőr',
+    look: { body: 0x1a1030, head: 0xc77dff, scale: 1.45 },
+    stats: { life: 520, damage: 24, attackTime: 1.2, range: 1, moveTime: 0.6, ability: 'wall' },
   },
 };
 
@@ -31,6 +36,11 @@ export const enemies = {
 export function enemyStats(enemy, power) {
   const { stats } = enemies[enemy];
   return { ...stats, life: stats.life * power, damage: stats.damage * power };
+}
+
+// Egy csapattag harci értékei és kinézete. A tükörcsapat tagjai magukkal hozzák a sajátjukat (mirror.js).
+export function describeEnemy({ enemy, stats, look }, power) {
+  return { stats: stats ?? enemyStats(enemy, power), look: look ?? enemies[enemy].look };
 }
 
 // Az állandó ellenséges csapatok a térképen.
@@ -102,7 +112,7 @@ export const enemyGroups = {
     fighters: [0, 1, 2, 3, 4, 5].map((col) => ({ enemy: 'hound', col, row: 2 + (col % 2) })),
   },
   lord: {
-    name: 'Árnyúr',
+    name: 'Sötétmarok, az Árnyúr hadvezére',
     level: 'nagyon nehéz',
     advised: 5,
     advisedLevel: 5,
@@ -245,5 +255,39 @@ export const enemyGroups = {
       { enemy: 'hound', col: 5, row: 2 },
       { enemy: 'shadowArcher', col: 2, row: 1 },
     ],
+  },
+  // Az Árnyvár első terme. Ha a játékos összehozta a népeket, könnyebb.
+  gateGuards: {
+    name: 'Az Árnyvár kapuőrei',
+    level: 'nagyon nehéz',
+    advised: 5,
+    advisedLevel: 5,
+    power: 1.35,
+    helped: { flag: 'alliesAtGate', power: 1.2 },
+    xp: 4,
+    gold: 80,
+    leader: 'gatekeeper',
+    fighters: [
+      { enemy: 'gatekeeper', col: 1, row: 3 },
+      { enemy: 'gatekeeper', col: 4, row: 3 },
+      { enemy: 'shadow', col: 2, row: 3 },
+      { enemy: 'shadow', col: 3, row: 3 },
+      { enemy: 'hound', col: 0, row: 2 },
+      { enemy: 'hound', col: 5, row: 2 },
+      { enemy: 'shadowArcher', col: 2, row: 0 },
+      { enemy: 'shadowArcher', col: 3, row: 0 },
+    ],
+  },
+  // A tükörterem: a harcosait a gameState.js getGroup függvénye tölti ki.
+  mirrorTeam: {
+    name: 'A csapatod árnymása',
+    level: 'nehéz',
+    advised: 5,
+    advisedLevel: 5,
+    power: 1,
+    xp: 4,
+    gold: 80,
+    leader: 'shadow',
+    fighters: [],
   },
 };

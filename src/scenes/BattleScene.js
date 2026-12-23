@@ -6,7 +6,7 @@ import {
 import { isAlive } from '../battle/fighters.js';
 import { MAX_FIGHTERS, startFormation } from '../battle/formation.js';
 import { countRaces, races } from '../battle/races.js';
-import { enemies, enemyStats } from '../enemies.js';
+import { describeEnemy } from '../enemies.js';
 import { items } from '../items.js';
 import { potions } from '../potions.js';
 import { arrow, floatText, ring } from '../recruit/effects.js';
@@ -46,9 +46,9 @@ export class BattleScene extends Phaser.Scene {
     const { name, fighters, power } = this.group;
     this.views = new Map();
     this.figures = this.add.container(0, 0);
-    this.enemies = fighters.map(({ enemy, col, row }) => {
-      const fighter = createFighter(enemy, 'enemy', enemyStats(enemy, power), { col, row });
-      return this.addView(fighter, enemies[enemy].look);
+    this.enemies = fighters.map((member) => {
+      const { stats, look } = describeEnemy(member, power);
+      return this.addView(createFighter(member.enemy, 'enemy', stats, member), look);
     });
     this.createPlayers();
 
@@ -284,6 +284,9 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'rescue':
         this.showFloat(event.fighter, 'Megmenekült!', '#ffffff');
+        break;
+      case 'fury':
+        this.banner.setText('Elhúzódik a harc: mindenki egyre nagyobbat üt!');
         break;
       case 'death':
         this.showDeath(event.fighter);

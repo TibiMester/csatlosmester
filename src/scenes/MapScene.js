@@ -3,8 +3,8 @@ import { createCompanion, followHero } from '../companion.js';
 import { FLAME_TIME, burnDown } from '../flame.js';
 import { enemies } from '../enemies.js';
 import {
-  allGroupsDefeated, chestsOn, completeState, createGameState, finishBattle, flee, getCreature, getGroup, groupsOn,
-  hasLivingCreature, lanternsOn, npcsOn, openChest, pickupsOn, recruit, returnCreatures, spotsOn, travel, updateRoaming, wildOn,
+  allGroupsDefeated, chestsOn, closedDoorsOn, completeState, createGameState, finishBattle, flee, getCreature, getGroup, groupsOn,
+  hasLivingCreature, lanternsOn, npcsOn, openChest, pickupsOn, portalsOn, recruit, returnCreatures, sealedOn, spotsOn, tilesOn, travel, updateRoaming, wildOn,
 } from '../gameState.js';
 import { gridToScreen } from '../iso.js';
 import { items } from '../items.js';
@@ -17,7 +17,7 @@ import { characters } from '../story/characters.js';
 import { dialogueOf } from '../story/dialogues.js';
 import { Controls } from '../ui/Controls.js';
 import { Minimap } from '../ui/Minimap.js';
-import { createChest, createGround, createPickup, createPortal, createScenery, createLantern, createMoonfire, createSpot, createWall } from '../ui/mapArt.js';
+import { createChest, createDoor, createGround, createPickup, createPortal, createScenery, createLantern, createMoonfire, createSpot, createWall } from '../ui/mapArt.js';
 import { HERO_LOOK, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const HERO_SPEED = 170; // képernyőpont másodpercenként
@@ -51,7 +51,7 @@ export class MapScene extends Phaser.Scene {
     this.companionStart = null;
     this.companionFigure = null;
     this.map = maps[this.state.map];
-    this.tiles = this.map.tiles;
+    this.tiles = tilesOn(this.state, this.state.map);
     this.drawMap();
 
     // Ha a térkép közben megváltozott, a mentett helyen akadály is lehet.
@@ -89,6 +89,8 @@ export class MapScene extends Phaser.Scene {
     this.spotFigures = [];
     this.wallFigures = [];
     this.lanternFigures = [];
+    this.doorFigures = [];
+    this.portalParts = []; // az átjárók rajzának részei
     this.flame = 0; // ennyi másodpercig ég még a holdláng a hős kezében
     this.flameFigure = createMoonfire(this).setPosition(16, -14).setVisible(false);
     this.flameLabel = createLabel(this, '', 16, '#bfe6ff').setScrollFactor(1).setPosition(0, -62);
@@ -294,8 +296,13 @@ export class MapScene extends Phaser.Scene {
   refreshFigures() {
     for (const { figure } of [
       ...this.creatureFigures, ...this.groupFigures, ...this.chestFigures, ...this.npcFigures, ...this.pickupFigures,
-      ...this.spotFigures, ...this.wallFigures, ...this.lanternFigures,
+      ...this.spotFigures, ...this.wallFigures, ...this.lanternFigures, ...this.doorFigures,
     ]) figure.destroy();
+    for (const part of this.portalParts) part.destroy();
+    this.portals = portalsOn(this.state, this.state.map);
+    this.sealed = sealedOn(this.state, this.state.map);
+    this.portalParts = [...this.portals, ...this.sealed].flatMap((place) => createPortal(this, place, this.map.race));
+    this.tiles = tilesOn(this.state, this.state.map);
     const draw = (item, look) => {
       const figure = createFigure(this, look);
       this.placeFigure(figure, item);
@@ -316,6 +323,7 @@ export class MapScene extends Phaser.Scene {
     this.spotFigures = spotsOn(this.state, this.state.map).map((spot) => put(spot, spot.flame ? createMoonfire(this).setScale(2) : createSpot(this)));
     this.lanternFigures = lanternsOn(this.state, this.state.map).map((lantern) => put(lantern, createLantern(this, lantern.isLit)));
     this.wallFigures = (isWallStanding(this.state) ? this.map.walls : []).map((wall) => put(wall, createWall(this)));
+    this.doorFigures = closedDoorsOn(this.state, this.state.map).map((door) => put(door, createDoor(this, door.race)));
     this.refreshCompanion();
     this.npcFigures = npcsOn(this.state, this.state.map).map((npc) => put(npc, this.createNpc(npc.name)));
     const { team } = this.state;
@@ -354,8 +362,8 @@ export class MapScene extends Phaser.Scene {
     this.nearbyPickup = pickNear(this.pickupFigures, PORTAL_REACH);
     this.nearby = pickNear(this.creatureFigures);
     this.nearbyGroup = pickNear(this.groupFigures);
-    this.nearbyPortal = pickNear(this.map.portals, PORTAL_REACH);
-    this.nearbySealed = findNear(this.map.sealed);
+    this.nearbyPortal = pickNear(this.portals, PORTAL_REACH);
+    this.nearbySealed = findNear(this.sealed);
     this.talkButton.setVisible(Boolean(this.nearbyNpc));
     this.shopButton.setVisible(Boolean(this.nearbyShop));
     this.goldLabel.setText(`${this.state.gold} arany`);
@@ -366,7 +374,7 @@ export class MapScene extends Phaser.Scene {
     this.enterButton.setVisible(Boolean(this.nearbyPortal));
     this.infoLabel.setText(this.describeNearby());
     this.minimap.update({
-      portal: this.map.portals.filter(({ hidden }) => !hidden),
+      portal: this.portals.filter(({ hidden }) => !hidden),
       creature: this.creatureFigures,
       enemy: this.groupFigures,
       npc: this.npcFigures.filter(({ hidden }) => !hidden),
@@ -456,7 +464,7 @@ export class MapScene extends Phaser.Scene {
     if (result.retreated) return;
     this.refreshFigures();
     const { name } = result.group;
-    if (result.won && !this.wasFinished && allGroupsDefeated(this.state)) this.showMessage('Minden ellenséget legyőztél! A vidék a tiéd.');
+    if (result.won && !this.wasFinished && allGroupsDefeated(this.state)) this.showMessage('A négy föld és a Völgy felszabadult! Már csak az Árnyvár maradt.');
     else if (result.won) this.showMessage(`${name} legyőzve!${this.newTask ? `\n${this.newTask}` : ''}`);
     else if (hasLivingCreature(this.state)) this.showMessage('Aki harcolt, mind odaveszett.');
     else this.showMessage('Minden csatlós elesett. Az „Új játék” gombbal újrakezdheted.');
@@ -495,10 +503,9 @@ export class MapScene extends Phaser.Scene {
 
   drawMap() {
     this.cameras.main.setBackgroundColor(this.map.background);
-    this.ground = createGround(this, this.state.map, this.tiles);
+    this.ground = createGround(this, this.state.map, this.map.tiles);
     this.add.image(-this.ground.originX, 0, this.ground.key).setOrigin(0).setDepth(-1);
-    createScenery(this, this.tiles);
-    for (const place of [...this.map.portals, ...this.map.sealed]) createPortal(this, place, this.map.race);
+    createScenery(this, this.map.tiles);
     this.minimap = new Minimap(this, this.ground);
   }
 

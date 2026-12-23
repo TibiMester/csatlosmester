@@ -11,7 +11,7 @@
  "tilewidth": 64,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 15,
+ "nextobjectid": 16,
  "properties": [
   {
    "name": "name",
@@ -142,6 +142,22 @@
     {
      "id": 24,
      "type": "sötét járat"
+    },
+    {
+     "id": 25,
+     "type": "fekete fal"
+    },
+    {
+     "id": 26,
+     "type": "fekete kőpadló"
+    },
+    {
+     "id": 27,
+     "type": "lila láng"
+    },
+    {
+     "id": 28,
+     "type": "sötét szőnyeg"
     }
    ]
   }
@@ -391,6 +407,45 @@
     {
      "id": 8,
      "name": "shadowgate",
+     "type": "portal",
+     "point": true,
+     "x": 432,
+     "y": 112,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "to",
+       "type": "string",
+       "value": "shadow"
+      },
+      {
+       "name": "target",
+       "type": "string",
+       "value": "castle"
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "gate"
+      },
+      {
+       "name": "quest",
+       "type": "string",
+       "value": "shadowKeep"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "doors,guards,mirror,throne,done"
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "shadowgate",
      "type": "sealed",
      "point": true,
      "x": 432,
@@ -401,6 +456,16 @@
      "visible": true,
      "properties": [
       {
+       "name": "quest",
+       "type": "string",
+       "value": "shadowKeep"
+      },
+      {
+       "name": "stage",
+       "type": "string",
+       "value": "none"
+      },
+      {
        "name": "text",
        "type": "string",
        "value": "Az Árnyvár kapuja zárva van. Csak a négy nép fénye nyithatja ki."
@@ -408,7 +473,7 @@
      ]
     },
     {
-     "id": 9,
+     "id": 10,
      "name": "oakArmor",
      "type": "chest",
      "point": true,
@@ -421,7 +486,7 @@
      "properties": []
     },
     {
-     "id": 10,
+     "id": 11,
      "name": "whiteFeather",
      "type": "chest",
      "point": true,
@@ -434,7 +499,7 @@
      "properties": []
     },
     {
-     "id": 11,
+     "id": 12,
      "name": "orso",
      "type": "npc",
      "point": true,
@@ -447,7 +512,7 @@
      "properties": []
     },
     {
-     "id": 12,
+     "id": 13,
      "name": "pitykes",
      "type": "npc",
      "point": true,
@@ -460,7 +525,7 @@
      "properties": []
     },
     {
-     "id": 13,
+     "id": 14,
      "name": "marci",
      "type": "npc",
      "point": true,
@@ -484,7 +549,7 @@
      ]
     },
     {
-     "id": 14,
+     "id": 15,
      "name": "marciTree",
      "type": "npc",
      "point": true,

@@ -27,4 +27,8 @@ export const TILES = {
   23: { name: 'sátor', color: 0xcfa062, prop: 'tent' },
   24: { name: 'tábortűz', color: 0xcfa062, prop: 'campfire' },
   25: { name: 'sötét járat', color: 0x0c0907 },
+  26: { name: 'fekete fal', color: 0x2a2240, block: 34 },
+  27: { name: 'fekete kőpadló', color: 0x4a4560, walkable: true },
+  28: { name: 'lila láng', color: 0x4a4560, prop: 'brazier' },
+  29: { name: 'sötét szőnyeg', color: 0x4b1f52, walkable: true },
 };

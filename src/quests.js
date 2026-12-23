@@ -11,6 +11,7 @@ const LANTERNS = ['lanternWest', 'lanternEast', 'lanternSouth'];
 const GOOD_MUSHROOMS = ['mushroomBlue', 'mushroomWhite', 'mushroomSpotted'];
 const BAD_MUSHROOMS = ['mushroomSinging', 'mushroomStaring'];
 const TUSI = 'tusi'; // Morvan sündisznója
+export const DOORS = ['door:orc', 'door:dwarf', 'door:forest', 'door:night']; // jelzők: melyik ajtó van nyitva
 const HUNT_GOAL = 3;
 // Merre érdemes menni a következő fényért?
 const LANDS = { orc: 'a Vérpusztán', dwarf: 'Mélykőben', forest: 'a Suttogó-erdőben', night: 'a Holdlápon' };
@@ -36,6 +37,26 @@ export const quests = {
           return `Nyerd el a négy nép bizalmát! Fények: ${story.lights.length}/4.${hint}`;
         },
       },
+    },
+  },
+  shadowKeep: {
+    name: 'Az Árnyvár',
+    isMain: true,
+    stages: {
+      doors: {
+        task: (state) =>
+          `Az Árnyvár négy ajtaját a négy nép követei nyitják ki. Beszélj velük! Nyitva: ${DOORS.filter((door) => hasFlag(state, door)).length}/4.`,
+        isDone: (state) => DOORS.every((door) => hasFlag(state, door)),
+        next: 'guards',
+      },
+      guards: { task: () => 'Nyitva mind a négy ajtó. Győzd le az Árnyvár kapuőreit!', isDone: beaten('gateGuards'), next: 'mirror' },
+      mirror: {
+        task: () => 'A tükörteremben a saját csapatod árnymása vár. Nincsenek tárgyaik, és nem tartanak össze. Győzd le őket!',
+        isDone: beaten('mirrorTeam'),
+        next: 'throne',
+      },
+      // A trónterem története a következő lépésben készül el.
+      throne: { task: () => 'Eljutottál a trónterem ajtajáig. Morvan a túloldalon vár. (A történet hamarosan folytatódik.)' },
     },
   },
   warDrum: {
@@ -286,8 +307,8 @@ export function isWallStanding(state) {
 
 // A térkép egyik helye csak egy küldetés adott szakaszaiban látszik, ha van
 // quest és stage tulajdonsága. Több szakasz vesszővel választható el, a „none”
-// az, amikor még el sem kezdődött. flag: csak akkor látszik, ha ez megtörtént.
+// az, amikor még el sem kezdődött. flag: csak akkor látszik, ha ez megtörtént, vagy ha „!” van előtte, ha nem.
 export function isRevealed(state, { quest, stage, flag }) {
-  if (flag && !hasFlag(state, flag)) return false;
+  if (flag?.startsWith('!') ? hasFlag(state, flag.slice(1)) : flag && !hasFlag(state, flag)) return false;
   return !quest || stage.split(',').includes(stageOf(state, quest) ?? 'none');
 }

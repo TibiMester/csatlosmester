@@ -11,6 +11,10 @@ export const COLS = 6;
 export const ROWS = 8;
 export const PLAYER_ROW = 4; // innen lefelé a játékos állíthatja fel a csapatát
 
+// Ha a csata túl sokáig tart (például két gyógyító csapat között), mindenki
+// egyre nagyobbat üt, így biztosan véget ér.
+const LONG_BATTLE = 45; // ennyi másodperc után
+const FURY_GROWTH = 0.15; // ennyivel másodpercenként (0.15 = 15%)
 const FIRST_ATTACK = 0.4; // a csata elején ennyi idő múlva jöhet az első ütés
 const STEPS = [
   [0, -1], [0, 1], [-1, 0], [1, 0],
@@ -57,7 +61,7 @@ export function createBattle(fighters, potion) {
   for (const fighter of fighters) {
     if (potion && fighter.side === 'player') potions[potion].apply(fighter);
   }
-  return { phase: 'fighting', fighters, cols: COLS, rows: ROWS }; // fighting -> won vagy lost
+  return { phase: 'fighting', time: 0, fighters, cols: COLS, rows: ROWS }; // fighting -> won vagy lost
 }
 
 export function isPlayerCell({ col, row }) {
@@ -68,6 +72,8 @@ export function isPlayerCell({ col, row }) {
 export function stepBattle(state, dt) {
   const events = [];
   if (state.phase !== 'fighting') return events;
+  if (state.time < LONG_BATTLE && state.time + dt >= LONG_BATTLE) events.push({ type: 'fury' });
+  state.time += dt;
 
   for (const fighter of state.fighters) {
     if (isAlive(fighter)) act(state, fighter, dt, events);
@@ -89,7 +95,7 @@ function act(state, fighter, dt, events) {
   const target = chooseTarget(state, fighter);
   if (fighter.cooldown === 0 && isCharged(fighter) && useAbility(state, fighter, target, events)) return;
   if (!target) stepCloser(state, fighter);
-  else if (fighter.cooldown === 0) attack(fighter, target, events);
+  else if (fighter.cooldown === 0) attack(fighter, target, 1 + Math.max(0, state.time - LONG_BATTLE) * FURY_GROWTH, events);
 }
 
 function attackTimeOf({ attackTime, life, maxLife, rage }) {
@@ -123,11 +129,12 @@ function chooseTarget(state, fighter) {
   return fighter.target;
 }
 
-function attack(fighter, target, events) {
+// fury: ennyiszer nagyobb az ütés, ha elhúzódik a csata.
+function attack(fighter, target, fury, events) {
   fighter.cooldown = attackTimeOf(fighter);
   if (fighter.ability && !isCharged(fighter)) fighter.charge += 1;
   events.push({ type: 'attack', fighter, target });
-  const dealt = hurt(target, fighter.damage, events);
+  const dealt = hurt(target, fighter.damage * fury, events);
   fighter.life = Math.min(fighter.maxLife, fighter.life + dealt * fighter.drain);
   if (target.thorns > 0 && dealt > 0 && distance(fighter, target) <= 1) hurt(fighter, target.thorns, events);
 }

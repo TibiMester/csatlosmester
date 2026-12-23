@@ -3,6 +3,7 @@ import dwarf from './dwarf.json' with { type: 'json' };
 import forest from './forest.json' with { type: 'json' };
 import night from './night.json' with { type: 'json' };
 import orc from './orc.json' with { type: 'json' };
+import shadow from './shadow.json' with { type: 'json' };
 import valley from './valley.json' with { type: 'json' };
 
 // A térképek a Tiled programmal szerkeszthetők (src/maps/*.json).
@@ -19,9 +20,12 @@ import valley from './valley.json' with { type: 'json' };
 //   a kísért szereplőnek is oda kell érnie. flame: itt lehet holdlángot venni.
 //   needsFlame: lámpás, csak holdlánggal gyújtható meg.
 //   quest és stage: ha van, csak a küldetés ezen szakaszaiban látszik.
-//   flag: csak akkor látszik, ha ez a döntés vagy esemény megtörtént.
+//   flag: csak akkor látszik, ha ez a döntés vagy esemény megtörtént. Ha
+//   felkiáltójellel kezdődik, akkor pont fordítva.
 //   wall: a befalazott járat téglafala, amíg áll.
 //   sealed: zárt kapu, a text felirattal.
+//   door: ajtó, width mező széles. Kinyílik, ha megvan az opens jelző, vagy ha a
+//   group csapat elesett. race: melyik nép színében ragyog.
 export const START_MAP = 'castle';
 
 export const maps = {
@@ -31,6 +35,7 @@ export const maps = {
   dwarf: readMap(dwarf),
   forest: readMap(forest),
   night: readMap(night),
+  shadow: readMap(shadow),
 };
 
 function readMap({ width, height, tileheight, layers, properties }) {
@@ -57,6 +62,7 @@ function readMap({ width, height, tileheight, layers, properties }) {
     spots: ofType('spot'),
     walls: ofType('wall'),
     sealed: ofType('sealed'),
+    doors: ofType('door'),
   };
 }
 
