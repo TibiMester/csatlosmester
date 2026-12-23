@@ -13,8 +13,8 @@ export const RELOAD = 0.4; // a hős két lövése közti idő
 const ALLY_RELOAD = 1.2; // a lény két lövése közti idő
 
 // Az árnyak egyre gyorsabbak és sűrűbbek (START az elején, END a végén).
-const START = { interval: 1, speed: 80 };
-const END = { interval: 0.4, speed: 150 };
+const START = { interval: 0.95, speed: 80 };
+const END = { interval: 0.38, speed: 150 };
 
 export function createArchery() {
   return {

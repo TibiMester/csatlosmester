@@ -3,7 +3,7 @@ import { advanceTime, createTrialState, isOver, ramp } from './phases.js';
 
 // A „Lopakodás” próba szabályai, rajzolás nélkül.
 // A hős összeszedi a kulcsokat, közben kerüli az őrök fénycsóváját. Az őröket
-// nem lehet legyőzni, és akit észrevesznek, az visszakerül a kiindulópontra.
+// nem lehet legyőzni, és akit észrevesznek, az visszakerül a búvóhelyre.
 // Az utolsó kulccsal a lény kiszabadul, és a próba véget ér.
 export const MAX_LIFE = 4; // ennyiszer vehetik észre a hőst
 export const KEY_COUNT = 5;
@@ -11,12 +11,12 @@ export const VIEW_DISTANCE = 120; // a fénycsóva hossza
 export const VIEW_ANGLE = 0.5; // a fénycsóva fél szélessége (radián)
 export const ALERT_TIME = 0.25; // ennyi idő kell, hogy az őr észrevegye a hőst
 export const CAGE = { x: 0, y: -175 };
-export const HERO_START = { x: 0, y: 200 };
+export const HIDEOUT_TOP = 170; // innen lefelé van a búvóhely: ide az őrök nem látnak be
+export const HERO_START = { x: 0, y: 208 };
 
-const HERO_SPEED = 160;
-const HIT_SAFE = 0.6; // a kiindulóponton ennyi ideig nem vehetik észre újra
+const HERO_SPEED = 170;
 const KEY_DISTANCE = 26;
-
+const GUARD_BOTTOM = 115; // ennél lejjebb nem megy őr, hogy a búvóhelyig ne érjen el
 const TURN_SPEED = 3; // ilyen gyorsan fordul az őr (radián másodpercenként)
 const LOOK_TIME = 0.8; // ennyit nézelődik, ha odaért valahová
 const SEARCH_ERROR = 40; // ekkorát tévedhet, amikor a hőst keresi
@@ -50,7 +50,6 @@ export function createSneak(random = Math.random) {
     ally: { ...CAGE },
     keys: KEY_AREAS.map(({ x, y }) => ({ x: between(x, random), y: between(y, random) })),
     guards: [],
-    safe: 0,
   };
   for (const post of GUARD_POSTS) addGuard(state, post, random);
   return state;
@@ -62,7 +61,6 @@ export function stepSneak(state, direction, dt, random = Math.random) {
   if (isOver(state)) return events;
 
   advanceTime(state, dt);
-  state.safe = Math.max(0, state.safe - dt);
 
   const { hero } = state;
   Object.assign(hero, clampToField({ x: hero.x + direction.x * HERO_SPEED * dt, y: hero.y + direction.y * HERO_SPEED * dt }));
@@ -83,7 +81,8 @@ function finish(state, result, events) {
   events.push({ type: result });
 }
 
-export function sees(guard, { x, y }) {
+function sees(guard, { x, y }) {
+  if (y >= HIDEOUT_TOP) return false;
   const distance = Math.hypot(x - guard.x, y - guard.y);
   return distance <= VIEW_DISTANCE && Math.abs(angleTo(guard, { x, y })) <= VIEW_ANGLE;
 }
@@ -110,6 +109,11 @@ function addGuard(state, { x, y }, random) {
 
 // Az őr találomra járőrözik, de néha arra indul, amerre a hőst sejti.
 function nextTarget(state, random) {
+  const { x, y } = pickTarget(state, random);
+  return { x, y: Math.min(y, GUARD_BOTTOM) };
+}
+
+function pickTarget(state, random) {
   if (random() < ramp(state, START.search, END.search)) {
     const error = [-SEARCH_ERROR, SEARCH_ERROR];
     return clampToField({ x: state.hero.x + between(error, random), y: state.hero.y + between(error, random) });
@@ -121,7 +125,7 @@ function nextTarget(state, random) {
 
 function moveGuard(state, guard, dt, random) {
   if (guard.alert > 0) {
-    guard.target = { ...state.hero }; // gyanút fogott: utánanéz
+    guard.target = { x: state.hero.x, y: Math.min(state.hero.y, GUARD_BOTTOM) }; // gyanút fogott: utánanéz
     guard.look = 0;
   }
   if (guard.look > 0) {
@@ -146,16 +150,15 @@ function moveGuard(state, guard, dt, random) {
 // Az őrök gyanúja a fénycsóvában nő, azon kívül elmúlik.
 function watch(state, dt, events) {
   for (const guard of state.guards) {
-    const noticed = state.safe === 0 && sees(guard, state.hero);
+    const noticed = sees(guard, state.hero);
     guard.alert = Math.max(0, guard.alert + (noticed ? dt : -dt));
     if (guard.alert < ALERT_TIME) continue;
     state.life = Math.max(0, state.life - 1);
-    state.safe = HIT_SAFE;
+    guard.alert = 0;
     events.push({ type: 'hit', at: { ...state.hero } });
     Object.assign(state.hero, HERO_START);
     break;
   }
-  if (state.safe > 0) for (const guard of state.guards) guard.alert = 0;
 }
 
 function between([from, to], random) {

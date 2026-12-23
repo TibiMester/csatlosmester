@@ -1,7 +1,7 @@
 import { Controls } from '../ui/Controls.js';
 import { floatText, ring } from './effects.js';
 import { FIELD } from './field.js';
-import { ALERT_TIME, CAGE, HERO_START, KEY_COUNT, MAX_LIFE, VIEW_ANGLE, VIEW_DISTANCE, createSneak, stepSneak } from './sneak.js';
+import { ALERT_TIME, CAGE, HERO_START, HIDEOUT_TOP, KEY_COUNT, MAX_LIFE, VIEW_ANGLE, VIEW_DISTANCE, createSneak, stepSneak } from './sneak.js';
 
 // Orgyilkos: „Lopakodás”. A hős a joystickkal vagy a billentyűkkel oson.
 export class SneakTrial {
@@ -22,6 +22,7 @@ export class SneakTrial {
     this.background = [
       scene.add.rectangle(0, 0, FIELD.width, FIELD.height, 0x34405e).setStrokeStyle(3, 0x1f2740),
       this.guardGraphics,
+      ...this.createHideout(), // a fénycsóvák fölött, mert ide nem látnak be
     ];
     this.foreground = [this.cage, this.alertGraphics];
 
@@ -31,16 +32,22 @@ export class SneakTrial {
 
   update(seconds) {
     const events = stepSneak(this.state, this.controls.read(), seconds);
-    const { safe } = this.state;
     this.draw();
-    // Amíg nem vehetik észre, a hős villog.
-    this.scene.heroFigure.setAlpha(safe > 0 && Math.floor(safe * 10) % 2 === 0 ? 0.4 : 1);
     return events;
   }
 
   // Itt a bal oldali csík nem a bizalmat, hanem a fogyó időt mutatja.
   get progress() {
     return 1 - this.state.trust / 100;
+  }
+
+  createHideout() {
+    const height = FIELD.height / 2 - HIDEOUT_TOP;
+    const y = HIDEOUT_TOP + height / 2;
+    return [
+      this.scene.add.rectangle(0, y, FIELD.width, height, 0x2f5d46).setStrokeStyle(3, 0x1f4030),
+      this.scene.add.text(115, y, 'Búvóhely', { fontFamily: 'sans-serif', fontSize: '16px', color: '#a8d5b5' }).setOrigin(0.5),
+    ];
   }
 
   createCage() {
@@ -96,6 +103,5 @@ export class SneakTrial {
     this.guardGraphics.clear();
     this.alertGraphics.clear();
     this.cage.setVisible(false);
-    this.scene.heroFigure.setAlpha(1);
   }
 }
