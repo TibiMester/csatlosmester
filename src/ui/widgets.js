@@ -10,11 +10,11 @@ export function createLabel(scene, text, size = 18, color = '#ffffff') {
     .setDepth(UI_DEPTH);
 }
 
-// Gomb érintésre, kattintásra vagy az E billentyűre.
-export function createButton(scene, text, onPress) {
+// Gomb érintésre, kattintásra vagy egy billentyűre (alapból az E).
+export function createButton(scene, text, onPress, key = 'E') {
   const hasMouse = !window.matchMedia('(pointer: coarse)').matches;
   const button = scene.add
-    .text(0, 0, hasMouse ? `${text} (E)` : text, {
+    .text(0, 0, hasMouse ? `${text} (${key})` : text, {
       fontFamily: FONT,
       fontSize: '22px',
       color: '#1b1f2a',
@@ -27,7 +27,7 @@ export function createButton(scene, text, onPress) {
     .setInteractive({ useHandCursor: true });
 
   button.on('pointerdown', onPress);
-  scene.input.keyboard.on('keydown-E', (event) => {
+  scene.input.keyboard.on(`keydown-${key}`, (event) => {
     if (button.active && button.visible && !event.repeat) onPress();
   });
   return button;

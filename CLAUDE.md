@@ -25,10 +25,12 @@
 - `npm run preview`: az elkészült build kipróbálása.
 - `src/main.js`: a játék indítása és beállításai. `src/scenes/MapScene.js`: a kalandtérkép.
 - `src/maps/`: térképadatok. `src/iso.js`: átváltás mező és képernyőpont között. `src/movement.js`: mozgás és ütközés (Phaser nélkül is tesztelhető). `src/ui/`: irányítás (`Controls.js`, `Joystick.js`), gombok, feliratok, figurák (`widgets.js`).
-- `src/creatures.js`: a lények adatai. `src/gameState.js`: a játék állása (csapat, elmenekült lények); még nincs elmentve, frissítéskor elveszik.
+- `src/creatures.js`: a lények adatai. `src/enemies.js`: az ellenfelek és csapataik. `src/gameState.js`: a játék állása (csapat, elmenekült és elesett lények, legyőzött csapatok); még nincs elmentve, frissítéskor elveszik.
 - Toborzás: minden kasztnak saját mini játéka van, mindegyik kb. 20 másodperces. Az elején a hős egyedül küzd, a felénél a lény feláll és segít, a végén együtt győznek (`src/recruit/phases.js`). Kudarcnál a lény a `returnWhen` feltétel teljesüléséig eltűnik, aztán máshol bukkan fel.
 - Egy mini játék két fájl a `src/recruit/` mappában: a szabályok (Phaser nélkül szimulálható, pl. `defense.js`) és a megjelenítés (pl. `DefenseTrial.js`). A `src/scenes/RecruitScene.js` `TRIALS` listájába kell felvenni.
 - Kész: tank (Grum, `defense`), távolsági (Szilka, `archery`), támogató (Morzsa, `light`), orgyilkos (Nesz, `sneak`: lopakodás; a felhasználó kérésére itt a lény nem segít: 5 kulcs után azonnal győzelem, az őrök legyőzhetetlenek, 20 mp az időkorlát), közelharcos (Vadóc, `whirl`: forgószél; a nyilas párbaj és a csúzlis roham nem tetszett a felhasználónak).
-- Nehézség: egy kezdő többnyire nyerjen, de a lény segítsége nélkül sokkal nehezebb legyen.
+- Csata: `src/battle/battle.js` (szabályok, Phaser nélkül szimulálható) és `src/scenes/BattleScene.js` (felállítás húzással, megjelenítés). Aki a csatában elesik, végleg meghal, és többé nem toborozható; a túlélők a következő csatát teljes életerővel kezdik. A hős nem harcol.
+- Terv a képességekre: Grum magára vonja az ellenfeleket, Vadóc maga körül mindenkit megüt, Morzsa gyógyít (ha nincs kit, kicsit sebez), Nesz a csata elején az ellenfél hátsó sorába ugrik.
+- Toborzás nehézsége: egy kezdő többnyire nyerjen, de a lény segítsége nélkül sokkal nehezebb legyen.
 - Irányítás: gépen WASD vagy nyilak, telefonon joystick, amely ott jelenik meg, ahol az ujj a képernyőhöz ér.
 - A `vite.config.js` `base: './'` beállítása a GitHub Pages miatt kell. A betöltött fájlok útvonala ezért legyen relatív, ne `/`-rel kezdődjön.

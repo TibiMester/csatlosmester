@@ -1,10 +1,13 @@
 import { creatures } from './creatures.js';
+import { enemyGroups } from './enemies.js';
 
 // A játék állása. Egyelőre csak a memóriában él, frissítéskor elveszik.
 export function createGameState() {
   return {
     playTime: 0, // a térképen töltött idő másodpercben
     team: [], // a csatlósok azonosítói
+    dead: [], // a harcban elesett csatlósok: ők már nem térnek vissza
+    defeated: [], // a legyőzött ellenséges csapatok
     spotIndex: {}, // melyik lény hányadik helyén áll
     fledAt: {}, // melyik lény mikor (playTime) menekült el
   };
@@ -12,6 +15,13 @@ export function createGameState() {
 
 export function recruit(state, id) {
   if (!state.team.includes(id)) state.team.push(id);
+}
+
+// Csata vége: az elesettek végleg elvesznek, a legyőzött csapat eltűnik.
+export function finishBattle(state, { groupId, won, fallen }) {
+  state.team = state.team.filter((id) => !fallen.includes(id));
+  state.dead.push(...fallen);
+  if (won) state.defeated.push(groupId);
 }
 
 // Elrontott próba: a lény elrejtőzik, és legközelebb máshol bukkan fel.
@@ -42,6 +52,18 @@ export function returnCreatures(state) {
 // A térképen most látható lények és a helyük.
 export function visibleCreatures(state) {
   return Object.keys(creatures)
-    .filter((id) => !state.team.includes(id) && !(id in state.fledAt))
+    .filter((id) => !state.team.includes(id) && !state.dead.includes(id) && !(id in state.fledAt))
     .map((id) => ({ id, ...creatures[id].spots[state.spotIndex[id] ?? 0] }));
+}
+
+// A térképen most látható ellenséges csapatok és a helyük.
+export function visibleGroups(state) {
+  return Object.keys(enemyGroups)
+    .filter((id) => !state.defeated.includes(id))
+    .map((id) => ({ id, ...enemyGroups[id].spot }));
+}
+
+// Maradt-e még csatlós, aki él?
+export function hasLivingCreature(state) {
+  return state.dead.length < Object.keys(creatures).length;
 }
