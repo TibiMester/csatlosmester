@@ -1,3 +1,6 @@
+import { abilities } from './abilities.js';
+import { distance, enemiesOf, hurt, isAlive } from './fighters.js';
+
 // Az automata csata szabályai, rajzolás nélkül.
 // A csatatér egy négyzetrács. A játékos alul, az ellenfél felül kezd, és egy
 // mezőn egyszerre csak egy harcos állhat.
@@ -13,13 +16,16 @@ const STEPS = [
 ];
 
 // stats: life, damage, attackTime (két ütés közötti idő), range (hány mezőre
-// ér el), moveTime (ennyi idő alatt lép egy mezőt).
+// ér el), moveTime (ennyi idő alatt lép egy mezőt), ability (nem kötelező: a
+// képessége neve az abilities.js fájlból).
 export function createFighter(id, side, stats, { col, row }) {
   return {
     id,
     side, // 'player' vagy 'enemy'
     ...stats,
     maxLife: stats.life,
+    shield: 0,
+    charge: 0, // hány ütésnél tart a képessége töltése
     col,
     row,
     from: { col, row }, // ahonnan éppen lép
@@ -30,7 +36,7 @@ export function createFighter(id, side, stats, { col, row }) {
 }
 
 export function createBattle(fighters) {
-  return { phase: 'fighting', fighters }; // fighting -> won vagy lost
+  return { phase: 'fighting', fighters, cols: COLS, rows: ROWS }; // fighting -> won vagy lost
 }
 
 // Kezdő felállás: a közelharcosok elöl, a messziről támadók hátul.
@@ -62,21 +68,33 @@ export function stepBattle(state, dt) {
   return events;
 }
 
-export function isAlive(fighter) {
-  return fighter.life > 0;
-}
-
 function act(state, fighter, dt, events) {
   fighter.cooldown = Math.max(0, fighter.cooldown - dt);
   fighter.moveLeft = Math.max(0, fighter.moveLeft - dt);
   if (fighter.moveLeft > 0) return;
 
   const target = chooseTarget(state, fighter);
-  if (!target) {
-    stepCloser(state, fighter);
-  } else if (fighter.cooldown === 0) {
-    attack(fighter, target, events);
-  }
+  if (fighter.cooldown === 0 && isCharged(fighter) && useAbility(state, fighter, target, events)) return;
+  if (!target) stepCloser(state, fighter);
+  else if (fighter.cooldown === 0) attack(fighter, target, events);
+}
+
+export function isCharged({ ability, charge }) {
+  return Boolean(ability) && charge >= abilities[ability].charge;
+}
+
+// Igazat ad vissza, ha a képesség elsült.
+function useAbility(state, fighter, target, events) {
+  const ability = abilities[fighter.ability];
+  if (!target && !ability.atOnce) return false;
+  const from = { col: fighter.col, row: fighter.row };
+  const deaths = [];
+  const targets = ability.use(state, fighter, target, deaths);
+  if (!targets) return false;
+  fighter.charge = 0;
+  fighter.cooldown = fighter.attackTime;
+  events.push({ type: 'ability', fighter, targets, from }, ...deaths);
+  return true;
 }
 
 // Kitart a célpontja mellett, amíg eléri. Utána a legközelebbit választja.
@@ -89,10 +107,10 @@ function chooseTarget(state, fighter) {
 }
 
 function attack(fighter, target, events) {
-  target.life = Math.max(0, target.life - fighter.damage);
   fighter.cooldown = fighter.attackTime;
+  if (fighter.ability && !isCharged(fighter)) fighter.charge += 1;
   events.push({ type: 'attack', fighter, target });
-  if (!isAlive(target)) events.push({ type: 'death', fighter: target });
+  hurt(target, fighter.damage, events);
 }
 
 // Megkeresi a legrövidebb szabad utat egy olyan mezőre, ahonnan már eléri
@@ -119,13 +137,4 @@ function stepCloser(state, fighter) {
       queue.push({ ...next, first: cell.first ?? next });
     }
   }
-}
-
-function enemiesOf(state, fighter) {
-  return state.fighters.filter((other) => other.side !== fighter.side && isAlive(other));
-}
-
-// Távolság mezőkben. Az átlós szomszéd is egy mezőre van.
-function distance(a, b) {
-  return Math.max(Math.abs(a.col - b.col), Math.abs(a.row - b.row));
 }

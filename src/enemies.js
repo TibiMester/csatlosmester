@@ -3,12 +3,12 @@ export const enemies = {
   shadow: {
     name: 'Árny',
     look: { body: 0x2b1040, head: 0xff4d6d, scale: 1.1 },
-    stats: { life: 195, damage: 18, attackTime: 1, range: 1, moveTime: 0.45 },
+    stats: { life: 220, damage: 18, attackTime: 1, range: 1, moveTime: 0.45 },
   },
   shadowArcher: {
     name: 'Árnyíjász',
     look: { body: 0x4a1f4f, head: 0xff9f45, scale: 0.95 },
-    stats: { life: 105, damage: 14, attackTime: 1.2, range: 4, moveTime: 0.5 },
+    stats: { life: 120, damage: 14, attackTime: 1.2, range: 4, moveTime: 0.5 },
   },
 };
 
@@ -19,6 +19,7 @@ export const enemyGroups = {
     name: 'Árnyjárőr',
     spot: { col: 15.5, row: 9.5 },
     fighters: [
+      { enemy: 'shadow', col: 1, row: 3 },
       { enemy: 'shadow', col: 2, row: 3 },
       { enemy: 'shadow', col: 4, row: 3 },
       { enemy: 'shadowArcher', col: 3, row: 1 },

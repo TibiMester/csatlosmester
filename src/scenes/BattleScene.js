@@ -1,10 +1,12 @@
 import * as Phaser from 'phaser';
+import { abilities } from '../battle/abilities.js';
 import {
-  COLS, PLAYER_ROW, ROWS, createBattle, createFighter, defaultPlaces, isAlive, isPlayerCell, stepBattle,
+  COLS, PLAYER_ROW, ROWS, createBattle, createFighter, defaultPlaces, isCharged, isPlayerCell, stepBattle,
 } from '../battle/battle.js';
+import { isAlive } from '../battle/fighters.js';
 import { creatures } from '../creatures.js';
 import { enemies, enemyGroups } from '../enemies.js';
-import { arrow, floatText } from '../recruit/effects.js';
+import { arrow, floatText, ring } from '../recruit/effects.js';
 import { createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const CELL = 60;
@@ -95,7 +97,8 @@ export class BattleScene extends Phaser.Scene {
     if (!fighter) return;
     this.dragged = { fighter, pointerId: pointer.id };
     const { name, role } = creatures[fighter.id];
-    this.banner.setText(`${name} (${role})\nAki a harcban elesik, végleg meghal.`);
+    const ability = abilities[fighter.ability];
+    this.banner.setText(`${name} (${role}): ${ability.name}\n${ability.charge} ütés után ${ability.text}`);
     this.drag(pointer);
   }
 
@@ -149,6 +152,9 @@ export class BattleScene extends Phaser.Scene {
       case 'attack':
         this.showAttack(event);
         break;
+      case 'ability':
+        this.showAbility(event);
+        break;
       case 'death':
         this.showDeath(event.fighter);
         break;
@@ -171,8 +177,48 @@ export class BattleScene extends Phaser.Scene {
       const lunge = { x: (to.x - from.x) * 0.35, y: (to.y - from.y) * 0.35 };
       this.tweens.add({ targets: view.lunge, ...lunge, duration: 90, yoyo: true });
     }
-    if (isAlive(target)) {
-      this.tweens.add({ targets: this.views.get(target).figure, alpha: { from: 0.4, to: 1 }, duration: 200 });
+    this.flash(target);
+  }
+
+  // Akit megütöttek, egy pillanatra elhalványul.
+  flash(fighter) {
+    if (!isAlive(fighter)) return;
+    this.tweens.add({ targets: this.views.get(fighter).figure, alpha: { from: 0.4, to: 1 }, duration: 200 });
+  }
+
+  showAbility({ fighter, targets, from }) {
+    const body = (cell) => {
+      const { x, y } = this.position(cell);
+      return { x, y: y - 25 };
+    };
+    const self = body(fighter);
+    const { name } = abilities[fighter.ability];
+    floatText(this, Math.max(-100, Math.min(100, self.x)), self.y - 45, `${name}!`, '#ffd166');
+
+    switch (fighter.ability) {
+      case 'wall':
+        for (const ally of targets) ring(this, body(ally).x, body(ally).y, 32, 0x5ab8ff);
+        return;
+      case 'heal':
+        arrow(this, self, body(targets[0]), 0x7ee081);
+        ring(this, body(targets[0]).x, body(targets[0]).y, 32, 0x7ee081);
+        return;
+      case 'whirl':
+        ring(this, self.x, self.y, CELL * 1.4, 0xff9f45);
+        break;
+      case 'pierce': {
+        // A nyíl a legtávolabbi eltalált ellenfélig repül.
+        const far = (enemy) => Math.hypot(enemy.col - fighter.col, enemy.row - fighter.row);
+        arrow(this, self, body(targets.reduce((a, b) => (far(b) > far(a) ? b : a))), 0xffd166);
+        break;
+      }
+      case 'shadowStep':
+        arrow(this, body({ ...fighter, ...from, from, moveLeft: 0 }), self, 0xc77dff);
+        break;
+    }
+    for (const enemy of targets) {
+      ring(this, body(enemy).x, body(enemy).y, 24, 0xffd166);
+      this.flash(enemy);
     }
   }
 
@@ -223,11 +269,26 @@ export class BattleScene extends Phaser.Scene {
       if (this.dragged?.fighter === fighter) ({ x, y } = this.dragged);
       figure.setPosition(x + lunge.x, y + lunge.y);
       if (!isAlive(fighter)) continue;
-      g.fillStyle(0x000000, 0.6).fillRect(x - 21, y - height - 8, 42, 7);
-      g.fillStyle(fighter.side === 'player' ? 0x7ee081 : 0xe5534b);
-      g.fillRect(x - 20, y - height - 7, 40 * (fighter.life / fighter.maxLife), 5);
+      this.drawBars(g, fighter, x, y - height);
     }
     this.figures.sort('y'); // aki lejjebb áll, az van elöl
+  }
+
+  // Fentről lefelé: pajzs, életerő, a képesség töltése.
+  drawBars(g, fighter, x, y) {
+    const { side, life, maxLife, shield, ability, charge } = fighter;
+    if (shield > 0) g.fillStyle(0x5ab8ff).fillRect(x - 20, y - 20, 40 * Math.min(1, shield / abilities.wall.shield), 4);
+    g.fillStyle(0x000000, 0.6).fillRect(x - 21, y - 15, 42, 7);
+    g.fillStyle(side === 'player' ? 0x7ee081 : 0xe5534b).fillRect(x - 20, y - 14, 40 * (life / maxLife), 5);
+    if (!ability) return;
+
+    const count = abilities[ability].charge;
+    const bright = isCharged(fighter) && Math.floor(this.time.now / 120) % 2 === 0; // ha megtelt, villog
+    for (let i = 0; i < count; i++) {
+      const dotX = x + (i - (count - 1) / 2) * 10;
+      g.fillStyle(0x000000, 0.7).fillCircle(dotX, y - 3, 4);
+      if (i < charge) g.fillStyle(bright ? 0xffffff : 0xffd166).fillCircle(dotX, y - 3, 3);
+    }
   }
 
   removeButtons() {
