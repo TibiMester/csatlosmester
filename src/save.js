@@ -4,7 +4,7 @@
 //   1. növeld a SAVE_VERSION értékét,
 //   2. írj egy átalakítást a MIGRATIONS listába a régi verziószám alá,
 //   3. próbáld ki egy régi mentéssel.
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 const KEY = 'csatlosmester-mentes';
 const BACKUP_KEY = 'csatlosmester-hibas-mentes';
@@ -25,6 +25,11 @@ const MIGRATIONS = {
   }),
   // 3: tapasztalati pontok, mindenki az 1. szintről indul.
   2: ({ state, heroPos }) => ({ heroPos, state: { ...state, xp: {} } }),
+  // 4: kóborló csapatok. Aki már győzött, ahhoz rögtön jön egy.
+  3: ({ state, heroPos }) => {
+    const wins = state.defeated.length;
+    return { heroPos, state: { ...state, threat: wins, roaming: null, roamingAt: wins > 0 ? state.playTime : null } };
+  },
 };
 
 // data: { state, heroPos }. Igazat ad vissza, ha sikerült menteni.

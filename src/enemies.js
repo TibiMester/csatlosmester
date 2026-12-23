@@ -27,9 +27,16 @@ export const enemies = {
   },
 };
 
-// Ellenséges csapatok a térképen.
-// spot: hol állnak. leader: ki látszik belőlük a térképen. level és advised:
-// a nehézség és az ajánlott létszám, ezt a játékos harc előtt látja. xp: ennyi
+// Egy ellenfél harci értékei a csapata erejével (power) szorozva.
+export function enemyStats(enemy, power) {
+  const { stats } = enemies[enemy];
+  return { ...stats, life: stats.life * power, damage: stats.damage * power };
+}
+
+// Az állandó ellenséges csapatok a térképen.
+// spot: hol állnak. leader: ki látszik belőlük a térképen. level, advised és
+// advisedLevel: a nehézség, az ajánlott létszám és szint, ezt a játékos harc
+// előtt látja. power: ennyiszer erősebbek az alapnál. xp: ennyi
 // tapasztalati pontot kap érte minden túlélő harcos.
 // fighters: ki hol kezd a csatatéren (felső négy sor: 0-3).
 export const enemyGroups = {
@@ -37,6 +44,8 @@ export const enemyGroups = {
     name: 'Kóbor árnyak',
     level: 'könnyű',
     advised: 2,
+    advisedLevel: 1,
+    power: 1,
     xp: 1,
     leader: 'whelp',
     spot: { col: 9.5, row: 13.5 },
@@ -49,6 +58,8 @@ export const enemyGroups = {
     name: 'Árnyjárőr',
     level: 'közepes',
     advised: 3,
+    advisedLevel: 1,
+    power: 1,
     xp: 2,
     leader: 'shadow',
     spot: { col: 15.5, row: 9.5 },
@@ -63,6 +74,8 @@ export const enemyGroups = {
     name: 'Íjászles',
     level: 'közepes',
     advised: 4,
+    advisedLevel: 2,
+    power: 1.1,
     xp: 3,
     leader: 'shadowArcher',
     spot: { col: 3.5, row: 8.5 },
@@ -79,6 +92,8 @@ export const enemyGroups = {
     name: 'Árnyfalka',
     level: 'nehéz',
     advised: 5,
+    advisedLevel: 3,
+    power: 1.2,
     xp: 4,
     leader: 'hound',
     spot: { col: 10.5, row: 1.5 },
@@ -88,6 +103,8 @@ export const enemyGroups = {
     name: 'Árnyúr',
     level: 'nagyon nehéz',
     advised: 5,
+    advisedLevel: 4,
+    power: 1.3,
     xp: 5,
     leader: 'lord',
     spot: { col: 17.5, row: 14.5 },

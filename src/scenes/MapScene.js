@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser';
-import { enemies, enemyGroups } from '../enemies.js';
+import { enemies } from '../enemies.js';
 import {
-  completeState, createGameState, finishBattle, flee, getCreature, hasLivingCreature, recruit, returnCreatures, visibleGroups,
+  allGroupsDefeated, completeState, createGameState, finishBattle, flee, getCreature, getGroup, hasLivingCreature, recruit,
+  returnCreatures, updateRoaming, visibleGroups,
 } from '../gameState.js';
 import { gridToScreen } from '../iso.js';
 import { startMap, TILE } from '../maps/startMap.js';
@@ -84,6 +85,10 @@ export class MapScene extends Phaser.Scene {
       this.refreshFigures();
       this.showMessage(`${getCreature(this.state, id).name} újra felbukkant valahol a térképen!`);
     }
+    if (updateRoaming(this.state, this.heroPos)) {
+      this.refreshFigures();
+      this.showMessage('Kóborló csapat bukkant fel a térképen!');
+    }
     this.updateButtons();
 
     this.saveTimer -= seconds;
@@ -123,7 +128,7 @@ export class MapScene extends Phaser.Scene {
     this.creatureFigures = this.state.wild.map((item) => draw(item, getCreature(this.state, item.id).look));
     // Egy ellenséges csapatot a vezére jelöl, nagyobb méretben.
     this.groupFigures = visibleGroups(this.state).map((item) => {
-      const { look } = enemies[enemyGroups[item.id].leader];
+      const { look } = enemies[getGroup(this.state, item.id).leader];
       return draw(item, { ...look, scale: look.scale * 1.35 });
     });
     const { team } = this.state;
@@ -148,8 +153,8 @@ export class MapScene extends Phaser.Scene {
       return `${name} (${kind})`;
     }
     if (this.nearbyGroup) {
-      const { name, level, advised } = enemyGroups[this.nearbyGroup.id];
-      return `${name}: ${level}\nLegalább ${advised} csatlós ajánlott`;
+      const { name, level, advised, advisedLevel } = getGroup(this.state, this.nearbyGroup.id);
+      return `${name}: ${level}\nAjánlott: ${advised} csatlós, ${advisedLevel}. szint`;
     }
     return '';
   }
@@ -174,26 +179,28 @@ export class MapScene extends Phaser.Scene {
     this.controls.release();
     const groupId = this.nearbyGroup.id;
     const members = this.state.team.map((id) => getCreature(this.state, id));
+    const group = getGroup(this.state, groupId);
     const onResult = (result) => {
       const progress = finishBattle(this.state, { groupId, ...result });
       this.save();
       return progress;
     };
-    this.scene.launch('BattleScene', { groupId, members, formation: this.state.formation, onResult });
+    this.wasFinished = allGroupsDefeated(this.state);
+    this.scene.launch('BattleScene', { group, members, formation: this.state.formation, onResult });
     this.scene.sleep();
   }
 
   // Visszatérés a toborzásból vagy a csatából. Az eredmény itt már el van mentve.
   onWake(sys, result) {
-    if (result.groupId) this.onBattleEnd(result);
+    if (result.group) this.onBattleEnd(result);
     else this.onRecruitEnd(result);
   }
 
   onBattleEnd(result) {
     if (result.retreated) return;
     this.refreshFigures();
-    const { name } = enemyGroups[result.groupId];
-    if (result.won && this.groupFigures.length === 0) this.showMessage('Minden ellenséget legyőztél! A vidék a tiéd.');
+    const { name } = result.group;
+    if (result.won && !this.wasFinished && allGroupsDefeated(this.state)) this.showMessage('Minden ellenséget legyőztél! A vidék a tiéd.');
     else if (result.won) this.showMessage(`${name} legyőzve!`);
     else if (hasLivingCreature(this.state)) this.showMessage('Aki harcolt, mind odaveszett.');
     else this.showMessage('Minden csatlós elesett. Az „Új játék” gombbal újrakezdheted.');

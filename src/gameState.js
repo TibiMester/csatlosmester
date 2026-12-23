@@ -4,9 +4,12 @@ import { enemyGroups } from './enemies.js';
 import { levelOf } from './levels.js';
 import { startMap } from './maps/startMap.js';
 import { isWalkable } from './movement.js';
+import { MAX_THREAT, createRoaming, roamingGroup } from './roaming.js';
 
+const ROAMING_ID = 'roaming';
 const WILD_COUNT = 6; // ennyi csatlós vár egyszerre a térképen
 const WILD_MINIMUM = 3; // ennyi akkor is, ha sokan elmenekültek
+const ROAMING_DELAY = 120; // győzelem után ennyi másodperccel jön kóborló csapat
 const SPACING = 3; // ennyi mezőre legyenek egymástól
 
 // A játék állása. A save.js menti el: ha itt változik valami, ott növelni kell a
@@ -22,6 +25,9 @@ export function createGameState() {
     xp: {}, // a csatlósok tapasztalati pontjai
     wild: [], // a térképen várakozó csatlósok: { id, col, row }
     formation: [], // a legutóbbi felállás: { id, col, row }
+    threat: 0, // veszélyszint: ettől függ a következő kóborló csapat ereje
+    roaming: null, // a térképen lévő kóborló csapat (roaming.js)
+    roamingAt: null, // mikor (playTime) jön a következő
   };
 }
 
@@ -62,8 +68,12 @@ function fillWild(state, heroPos, random) {
   }
 }
 
-// Véletlen szabad helyre teszi, távol a hőstől és a többiektől.
 function placeWild(state, id, heroPos, random) {
+  state.wild.push({ id, ...findSpot(state, heroPos, random) });
+}
+
+// Véletlen szabad hely, távol a hőstől és a többiektől.
+function findSpot(state, heroPos, random) {
   const others = [heroPos, ...state.wild, ...visibleGroups(state)];
   const spots = [];
   startMap.tiles.forEach((line, y) => {
@@ -73,7 +83,7 @@ function placeWild(state, id, heroPos, random) {
     });
   });
   const roomy = spots.filter((spot) => others.every((o) => Math.hypot(o.col - spot.col, o.row - spot.row) >= SPACING));
-  state.wild.push({ id, ...pick(roomy.length > 0 ? roomy : spots, random) });
+  return pick(roomy.length > 0 ? roomy : spots, random);
 }
 
 export function recruit(state, id, heroPos) {
@@ -99,10 +109,15 @@ export function finishBattle(state, { groupId, won, fallen, formation }) {
   state.team = state.team.filter((id) => !fallen.includes(id));
   state.formation = formation.filter(({ id }) => !fallen.includes(id));
   state.dead.push(...fallen);
+  const { xp } = getGroup(state, groupId);
+  const isRoaming = groupId === ROAMING_ID;
+  // Vereség után könnyebb kóborló jön, hogy legyen esély újra megerősödni.
+  state.threat = Math.max(1, Math.min(MAX_THREAT, state.threat + (won ? 1 : -2)));
+  if (isRoaming) state.roaming = null;
+  if (!state.roaming) state.roamingAt = state.playTime + ROAMING_DELAY;
   if (!won) return { xp: 0, levelUps: [] };
 
-  state.defeated.push(groupId);
-  const { xp } = enemyGroups[groupId];
+  if (!isRoaming) state.defeated.push(groupId);
   const levelUps = [];
   for (const { id } of state.formation) {
     const before = state.xp[id] ?? 0;
@@ -136,9 +151,25 @@ export function returnCreatures(state, heroPos, random = Math.random) {
 
 // A térképen most látható ellenséges csapatok és a helyük.
 export function visibleGroups(state) {
-  return Object.keys(enemyGroups)
-    .filter((id) => !state.defeated.includes(id))
-    .map((id) => ({ id, ...enemyGroups[id].spot }));
+  const ids = Object.keys(enemyGroups).filter((id) => !state.defeated.includes(id));
+  if (state.roaming) ids.push(ROAMING_ID);
+  return ids.map((id) => ({ id, ...getGroup(state, id).spot }));
+}
+
+export function getGroup(state, id) {
+  return id === ROAMING_ID ? roamingGroup(state.roaming) : enemyGroups[id];
+}
+
+// Ha eljött az ideje, megjelenik egy új kóborló csapat. Igazat ad vissza, ha most jött.
+export function updateRoaming(state, heroPos, random = Math.random) {
+  if (state.roaming || state.roamingAt === null || state.playTime < state.roamingAt) return false;
+  state.roaming = createRoaming(state.threat, findSpot(state, heroPos, random), random);
+  state.roamingAt = null;
+  return true;
+}
+
+export function allGroupsDefeated(state) {
+  return state.defeated.length === Object.keys(enemyGroups).length;
 }
 
 // Maradt-e még csatlós, aki él?

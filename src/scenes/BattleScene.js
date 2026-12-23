@@ -6,7 +6,7 @@ import {
 import { isAlive } from '../battle/fighters.js';
 import { MAX_FIGHTERS, startFormation } from '../battle/formation.js';
 import { countRaces, races } from '../battle/races.js';
-import { enemies, enemyGroups } from '../enemies.js';
+import { enemies, enemyStats } from '../enemies.js';
 import { arrow, floatText, ring } from '../recruit/effects.js';
 import { createButton, createFigure, createLabel } from '../ui/widgets.js';
 
@@ -25,9 +25,10 @@ export class BattleScene extends Phaser.Scene {
     super('BattleScene');
   }
 
+  // group: az ellenséges csapat (enemies.js vagy roaming.js).
   // members: a csapat leírásai (creatures.js). formation: a legutóbbi felállás.
-  init({ groupId, members, formation, onResult }) {
-    this.groupId = groupId;
+  init({ group, members, formation, onResult }) {
+    this.group = group;
     this.members = new Map(members.map((member) => [member.id, member]));
     this.formation = startFormation(members, formation);
     // Azonnal szól a térképnek, hogy menthesse az eredményt. Visszaadja a fejlődést.
@@ -37,11 +38,11 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create() {
-    const { name, fighters } = enemyGroups[this.groupId];
+    const { name, fighters, power } = this.group;
     this.views = new Map();
     this.figures = this.add.container(0, 0);
     this.enemies = fighters.map(({ enemy, col, row }) => {
-      const fighter = createFighter(enemy, 'enemy', enemies[enemy].stats, { col, row });
+      const fighter = createFighter(enemy, 'enemy', enemyStats(enemy, power), { col, row });
       return this.addView(fighter, enemies[enemy].look);
     });
     this.createPlayers();
@@ -364,7 +365,7 @@ export class BattleScene extends Phaser.Scene {
 
   leave(result) {
     this.scene.stop();
-    this.scene.wake('MapScene', { groupId: this.groupId, ...result });
+    this.scene.wake('MapScene', { group: this.group, ...result });
   }
 
   // --- Megjelenítés ---
