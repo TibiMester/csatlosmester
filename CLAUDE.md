@@ -18,8 +18,8 @@
 - Mindig magyarul kommunikálj.
 - A felhasználó kezdő a programozásban: egyszerűen magyarázd el, mit csinálsz.
 - Kis lépésekben haladjunk: egy kérés, egy funkció. Nagyobb feladat előtt mondd el a tervedet, és várd meg, hogy a felhasználó jóváhagyja.
-- Minden működő lépés után javasold a Git-mentést.
-- Előbb működjön, aztán legyen szép: grafika helyett egyszerű formákat használunk, amíg a felhasználó nem kéri másképp.
+- Minden működő lépés után javasold a Git-mentést. A jóváhagyott mentést töltsd is fel a GitHubra (`git push`): az oldal ettől magától frissül. Utána ellenőrizd, hogy a közzététel sikerült-e.
+- Előbb működjön, aztán legyen szép. A grafika saját, kódból rajzolt pixel art, lépésenként készül; aminek még nincs képe, az egyszerű forma.
 - A játék mentését verziószámmal kezeld. Ha egy változtatás érinti a mentett adatokat, növeld a verziószámot, írj átalakítást a régi mentésekhez, és teszteld egy régi mentéssel.
 - Soha ne kerüljön jelszó, API-kulcs vagy más titkos adat a tárolóba.
 
@@ -28,6 +28,9 @@
 - `npm run dev`: fejlesztői szerver, a helyi hálózaton is elérhető. A felhasználó PowerShelljében az `npm` le van tiltva, neki `npm.cmd run dev` formában írd.
 - `npm run build`: közzétehető változat a `dist/` mappába.
 - `npm run preview`: az elkészült build kipróbálása.
+- Közzététel: https://tibimester.github.io/csatlosmester/ (tároló: TibiMester/csatlosmester), a `.github/workflows/deploy.yml` minden feltöltés után elkészíti.
+- Grafika: `src/art/`. `pixels.js`: pixelrajzoló (Phaser nélkül is kipróbálható), `people.js`: figurák rétegekből (nép + kaszt + mozdulat, elölről és hátulról), `castle.js`: a Hajnalvár csempéi, `textures.js`: átadja a képeket a Phasernek. Egy figura a `look.art` mezőtől (`{ race, role }`) lesz pixel art, az `animateFigure` mozgatja. Egy képpont egy képernyőpont, ezért a méretezés egész szám legyen, ahol lehet. A stílus: meleg színek, nagy fej, sötét körvonal; az árnyak sötétlilák, világító szemmel.
+- Grafikai lépések: 1. stíluspróba (hős, a csatlósok kasztonként egy ruhával, Hajnalvár): kész. 2. a 20 csatlós egyéni jegyei, ellenfelek, ütő mozgás. 3. a többi térkép. 4. szereplők, tárgyak, ládák, átjárók. 5. csatatér és mini játékok. 6. gombok, ablakok, a történet képei.
 - `src/main.js`: a játék indítása és beállításai. `src/scenes/MapScene.js`: a kalandtérkép.
 - Térképek: `src/maps/*.json` (Tiled-formátum, izometrikus), `src/maps/tiles.js` (csempefajták, a számuk a Tiledben is ugyanaz), `src/maps/index.js` (beolvasás, az objektumtípusok leírása). `tileset.png` csak a Tiled szerkesztőhöz kell. Hét térkép: `castle` (Hajnalvár, itt indul az új játék, biztonságos), `valley` (a Völgy, közepén a régi térkép), `orc` (Vérpuszta), `dwarf` (Mélykő), `forest` (Suttogó-erdő), `night` (Holdláp), `shadow` (Árnyvár, a négy fény után nyílik a kapuja). Az átjárók párban vannak: mindkét végüknek egymásra kell mutatnia (`to`, `target`). A `hidden` alagút nem látszik a kis térképen.
 - Térképváltáskor a `MapScene` újraindul az `arrived` adattal. Rajzolás: `src/ui/mapArt.js` (a talaj egyetlen kép, a falak és fák külön), kis térkép: `src/ui/Minimap.js`.

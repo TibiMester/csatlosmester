@@ -4,7 +4,7 @@ import { DefenseTrial } from '../recruit/DefenseTrial.js';
 import { LightTrial } from '../recruit/LightTrial.js';
 import { SneakTrial } from '../recruit/SneakTrial.js';
 import { WhirlTrial } from '../recruit/WhirlTrial.js';
-import { HERO_LOOK, createButton, createFigure, createLabel } from '../ui/widgets.js';
+import { HERO_LOOK, animateFigure, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const HUD_HEIGHT = 120;
 
@@ -127,7 +127,9 @@ export class RecruitScene extends Phaser.Scene {
   }
 
   placeHero() {
-    this.heroFigure.setPosition(this.trial.heroPos.x, this.trial.heroPos.y);
+    const { x, y } = this.trial.heroPos;
+    animateFigure(this.heroFigure, x - this.heroFigure.x, y - this.heroFigure.y);
+    this.heroFigure.setPosition(x, y);
     this.figures.sort('y'); // aki lejjebb áll, az van elöl
   }
 

@@ -20,7 +20,7 @@ import { introPages } from '../story/intro.js';
 import { Controls } from '../ui/Controls.js';
 import { Minimap } from '../ui/Minimap.js';
 import { createChest, createDoor, createGround, createPickup, createPortal, createScenery, createLantern, createMoonfire, createSpot, createWall } from '../ui/mapArt.js';
-import { HERO_LOOK, createButton, createFigure, createLabel } from '../ui/widgets.js';
+import { HERO_LOOK, animateFigure, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const HERO_SPEED = 170; // képernyőpont másodpercenként
 const REACH = 1.5; // ennyi mezőről lehet toborozni vagy harcot kezdeni
@@ -134,6 +134,8 @@ export class MapScene extends Phaser.Scene {
       this.heroPos = moveHero(this.tiles, this.heroPos, x * distance, y * distance);
       this.placeFigure(this.hero, this.heroPos);
     }
+
+    animateFigure(this.hero, x, y);
 
     this.moveCompanion(seconds);
     this.burnFlame(seconds);

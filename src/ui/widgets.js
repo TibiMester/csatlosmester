@@ -1,3 +1,5 @@
+import { PERSON_ORIGIN, addPerson } from '../art/textures.js';
+
 // Közös, egyszerű elemek: feliratok, gombok, figurák.
 const FONT = 'sans-serif';
 const UI_DEPTH = 2000;
@@ -33,9 +35,12 @@ export function createButton(scene, text, onPress, key = 'E') {
   return button;
 }
 
-// Ideiglenes figura: árnyék, test és fej. A (0, 0) pont a talpa.
+// Figura az árnyékával. A (0, 0) pont a talpa.
+// art: { race, role }: pixel art figura (art/people.js). Akinek még nincs, az
+// egyszerű forma: test és fej.
 // tree: beszélő fa, body a törzse, head a lombja. alpha: átlátszóság.
-export function createFigure(scene, { body, head, scale = 1, tree = false, alpha = 1 }) {
+export function createFigure(scene, { body, head, scale = 1, tree = false, alpha = 1, art = null }) {
+  if (art) return createPerson(scene, art).setScale(scale).setAlpha(alpha);
   if (tree) return createTreeFigure(scene, { body, head }).setScale(scale);
   return scene.add
     .container(0, 0, [
@@ -45,6 +50,26 @@ export function createFigure(scene, { body, head, scale = 1, tree = false, alpha
     ])
     .setScale(scale)
     .setAlpha(alpha);
+}
+
+function createPerson(scene, art) {
+  const sheet = addPerson(scene, art, 'front');
+  const sprite = scene.add.sprite(0, 0, sheet, 0).setOrigin(PERSON_ORIGIN.x, PERSON_ORIGIN.y);
+  // Véletlen ütemben lélegeznek, hogy ne egyszerre mozogjanak.
+  sprite.play({ key: `${sheet}-idle`, startFrame: Math.random() < 0.5 ? 0 : 1 });
+  const figure = scene.add.container(0, 0, [scene.add.ellipse(0, 0, 30, 13, 0x000000, 0.35), sprite]);
+  return Object.assign(figure, { person: { art, sprite, side: 'front' } });
+}
+
+// Pixel art figura mozgatása. (dx, dy): merre megy a képernyőn; (0, 0): megáll,
+// és arra néz tovább, amerre addig ment.
+export function animateFigure({ person }, dx, dy) {
+  if (!person) return;
+  const isWalking = dx !== 0 || dy !== 0;
+  if (Math.abs(dy) > 0.05 * Math.abs(dx)) person.side = dy < 0 ? 'back' : 'front';
+  if (Math.abs(dx) > 0.05 * Math.abs(dy)) person.sprite.setFlipX(dx < 0);
+  const sheet = addPerson(person.sprite.scene, person.art, person.side);
+  person.sprite.play(`${sheet}-${isWalking ? 'walk' : 'idle'}`, true);
 }
 
 function createTreeFigure(scene, { body, head }) {
@@ -59,4 +84,4 @@ function createTreeFigure(scene, { body, head }) {
   ]);
 }
 
-export const HERO_LOOK = { body: 0xd1495b, head: 0xffd9b3 };
+export const HERO_LOOK = { body: 0xd1495b, head: 0xffd9b3, art: { race: 'human', role: 'hero' } };

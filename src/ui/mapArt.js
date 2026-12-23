@@ -1,5 +1,8 @@
 import { TILE_H, TILE_W, gridToScreen } from '../iso.js';
 import { TILES } from '../maps/tiles.js';
+import { TORCH, VARIANTS, drawBanner, drawCarpet, drawFloor, drawGlow, drawPillar, drawTorch, drawWall } from '../art/castle.js';
+import { noise } from '../art/pixels.js';
+import { addPixels } from '../art/textures.js';
 
 // A térkép rajza. A talaj egyetlen nagy kép, a kiemelkedő dolgok (falak, fák)
 // külön képek, hogy a hős mögéjük és eléjük is állhasson.
@@ -38,6 +41,11 @@ export function createGround(scene, mapId, tiles) {
     const context = texture.getContext();
     forEachTile(tiles, (tile, col, row) => {
       const { x, y } = gridToScreen(col, row);
+      const art = groundArt(scene, tiles, tile, col, row);
+      if (art) {
+        context.drawImage(scene.textures.get(art).getSourceImage(), x + originX - TILE_W / 2, y);
+        return;
+      }
       // Enyhe árnyalatkülönbség, hogy ne legyen egyhangú a talaj.
       const light = 0.95 + ((col * 7 + row * 13 + ((col * row) % 5)) % 5) * 0.025;
       diamond(context, x + originX, y, css(TILES[tile].color, light));
@@ -47,16 +55,82 @@ export function createGround(scene, mapId, tiles) {
   return { key, originX };
 }
 
+// A pixel art talajok: a kőpadló (az oszlop alatt is) és a szőnyeg. A kép
+// neve, vagy null, ha a csempének még nincs saját képe.
+const FLOORS = [5, 7];
+const CARPET = 22;
+const WALL = 6;
+
+function groundArt(scene, tiles, tile, col, row) {
+  if (!FLOORS.includes(tile) && tile !== CARPET) return null;
+  const at = (c, r) => tiles[r]?.[c];
+  const shadow = { left: at(col - 1, row) === WALL, right: at(col, row - 1) === WALL };
+  const shadowKey = `${shadow.left ? 'l' : ''}${shadow.right ? 'r' : ''}`;
+  if (tile === CARPET) {
+    const ends = (c, r) => at(c, r) !== CARPET;
+    const edges = { left: ends(col - 1, row), right: ends(col, row - 1), bottomRight: ends(col + 1, row), bottomLeft: ends(col, row + 1) };
+    const key = `carpet-${Object.values(edges).map(Number).join('')}-${shadowKey}`;
+    return scene.textures.exists(key) ? key : addPixels(scene, key, [drawCarpet(edges, shadow)]);
+  }
+  const variant = variantAt(col, row);
+  const key = `floor-${variant}-${shadowKey}`;
+  return scene.textures.exists(key) ? key : addPixels(scene, key, [drawFloor(variant, shadow)]);
+}
+
+// A ritkább változatok (repedés, moha) csak néhol fordulnak elő.
+function variantAt(col, row) {
+  const value = noise(col, row, 3);
+  return value > 0.92 ? 3 : value > 0.82 ? 2 : value > 0.4 ? 1 : 0;
+}
+
 // Falak, sziklák, fák és más álló tárgyak.
 export function createScenery(scene, tiles) {
   forEachTile(tiles, (tile, col, row) => {
     const { block, prop } = TILES[tile];
     if (!block && !prop) return;
     const { x, y } = gridToScreen(col + 0.5, row + 0.5); // a mező közepe
-    const key = `scenery-${tile}`;
+    const key = sceneryArt(scene, tile, col, row) ?? `scenery-${tile}`;
     if (!scene.textures.exists(key)) drawScenery(scene, key, TILES[tile]);
     scene.add.image(x, y + TILE_H / 2, key).setOrigin(0.5, 1).setDepth(y);
+    if (tile === WALL) decorateWall(scene, tiles, col, row, x, y);
   });
+}
+
+function sceneryArt(scene, tile, col, row) {
+  if (tile === 7) return scene.textures.exists('pillar') ? 'pillar' : addPixels(scene, 'pillar', [drawPillar()]);
+  if (tile !== WALL) return null;
+  const variant = Math.floor(noise(col, row, 5) * VARIANTS);
+  const key = `wall-${variant}`;
+  return scene.textures.exists(key) ? key : addPixels(scene, key, [drawWall(TILES[WALL].block, variant)]);
+}
+
+const TORCH_SPACING = 6; // ennyi mezőnként van fáklya, közöttük félúton zászló
+
+// Fáklyák és zászlók a falak látható oldalán, ahol előttük padló van.
+function decorateWall(scene, tiles, col, row, x, y) {
+  const isFloor = (c, r) => TILES[tiles[r]?.[c]]?.walkable;
+  for (const isLeft of [true, false]) {
+    if (!isFloor(isLeft ? col : col + 1, isLeft ? row + 1 : row)) continue;
+    const place = (isLeft ? col : row) % TORCH_SPACING;
+    const faceX = x + (isLeft ? -TILE_W / 4 : TILE_W / 4);
+    if (place === 2) createTorch(scene, faceX, y - 4, y + 1);
+    if (place === 5) {
+      const key = `banner-${isLeft ? 'left' : 'right'}`;
+      if (!scene.textures.exists(key)) addPixels(scene, key, [drawBanner(isLeft)]);
+      scene.add.image(faceX, y - 24, key).setOrigin(0.5, 0).setDepth(y + 1);
+    }
+  }
+}
+
+function createTorch(scene, x, y, depth) {
+  if (!scene.textures.exists('torch')) {
+    addPixels(scene, 'torch-glow', [drawGlow(48, 0xffa040)]);
+    addPixels(scene, 'torch', Array.from({ length: TORCH.frames }, (_, i) => drawTorch(i)));
+    scene.anims.create({ key: 'torch', frames: Array.from({ length: TORCH.frames }, (_, frame) => ({ key: 'torch', frame })), frameRate: 7, repeat: -1 });
+  }
+  const glow = scene.add.image(x, y - 16, 'torch-glow').setDepth(depth);
+  scene.tweens.add({ targets: glow, scale: 1.12, alpha: 0.75, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  scene.add.sprite(x, y, 'torch').setOrigin(0.5, 1).setDepth(depth).play({ key: 'torch', startFrame: Math.floor(Math.random() * TORCH.frames) });
 }
 
 function forEachTile(tiles, callback) {
@@ -86,15 +160,6 @@ function drawBlock(context, height, color) {
 
 // (x, y): a mező közepe a képen.
 const PROPS = {
-  pillar(context, x, y) {
-    context.fillStyle = '#9fa3b8';
-    context.fillRect(x - 9, y - 50, 18, 52);
-    context.fillStyle = '#6d7087';
-    context.fillRect(x + 2, y - 50, 7, 52);
-    context.fillStyle = '#c3c6d6';
-    context.fillRect(x - 13, y - 54, 26, 7);
-    context.fillRect(x - 13, y - 2, 26, 6);
-  },
   bones(context, x, y) {
     context.fillStyle = '#f1e6cf';
     context.fillRect(x - 12, y, 16, 3);

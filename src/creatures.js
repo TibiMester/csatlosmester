@@ -34,11 +34,13 @@ export const creatures = {
   kosza: { name: 'Kósza', role: 'assassin', tweak: { life: 1.25, damage: 0.9 }, joins: 'Egyedül jártam. Eddig.' },
 };
 
+const FIGURE_HEIGHT = { orc: 56, forest: 58, dwarf: 48, night: 54 }; // a figura magassága, efölött van az életcsíkja
+
 // Minden, amit a játék egy csatlósról tudni akar, a faját és a
 // szintjét (xp: a tapasztalati pontjai) és a viselt tárgyait is beleértve.
 export function describeCreature(id, race, xp = 0, equipment = {}) {
   const { name, role, tweak, joins } = creatures[id];
-  const { name: roleName, trial, body, scale, stats, texts, returnWhen } = roles[role];
+  const { name: roleName, trial, body, stats, texts, returnWhen } = roles[role];
   const tweaked = Object.fromEntries(Object.entries(tweak).map(([key, factor]) => [key, stats[key] * factor]));
   return {
     id,
@@ -49,7 +51,7 @@ export function describeCreature(id, race, xp = 0, equipment = {}) {
     level: levelOf(xp),
     xp,
     nextXp: nextLevelXp(xp),
-    look: { body, head: races[race].color, scale },
+    look: { body, head: races[race].color, scale: 1, height: FIGURE_HEIGHT[race], art: { race, role } },
     stats: { ...applyLevel({ ...stats, ...tweaked, race }, levelOf(xp)), items: Object.values(equipment) },
     texts: { ...texts(name), joins: `„${joins}”` },
   };

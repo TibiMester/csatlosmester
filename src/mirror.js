@@ -21,7 +21,7 @@ export function mirrorFighters(members) {
       col,
       row: LAST_ROW - row,
       stats: { ...own, life: own.life * MIRROR_POWER, damage: own.damage * MIRROR_POWER },
-      look: { ...look, body: darken(look.body), head: MIRROR_HEAD },
+      look: { ...look, body: darken(look.body), head: MIRROR_HEAD, art: { ...look.art, isShade: true } },
     };
   });
 }

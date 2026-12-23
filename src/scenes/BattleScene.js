@@ -104,7 +104,7 @@ export class BattleScene extends Phaser.Scene {
   addView(fighter, look) {
     const figure = createFigure(this, look);
     this.figures.add(figure);
-    this.views.set(fighter, { figure, look, height: 46 * look.scale, lunge: { x: 0, y: 0 } });
+    this.views.set(fighter, { figure, look, height: (look.height ?? 46) * look.scale, lunge: { x: 0, y: 0 } });
     return fighter;
   }
 
