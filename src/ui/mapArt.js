@@ -129,6 +129,16 @@ const PROPS = {
   },
 };
 
+// Láda arany verettel. A (0, 0) pont az alja.
+export function createChest(scene) {
+  return scene.add.container(0, 0, [
+    scene.add.ellipse(0, 0, 40, 18, 0x000000, 0.35),
+    scene.add.rectangle(0, -10, 32, 20, 0x7a4a26).setStrokeStyle(2, 0x3d2413),
+    scene.add.rectangle(0, -21, 34, 9, 0x9a6233).setStrokeStyle(2, 0x3d2413),
+    scene.add.rectangle(0, -14, 8, 9, 0xffd166),
+  ]);
+}
+
 const PORTAL_COLORS = { orc: 0x8fbf4a, dwarf: 0xe08a52, forest: 0xffe9a8, night: 0xb79cff };
 
 // Átjáró. A portál a cél színével ragyog, az alagút sötét lyuk.

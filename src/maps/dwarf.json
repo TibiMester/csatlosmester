@@ -11,7 +11,7 @@
  "tilewidth": 64,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 5,
+ "nextobjectid": 7,
  "properties": [
   {
    "name": "name",
@@ -301,6 +301,32 @@
      "point": true,
      "x": 976,
      "y": 336,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 5,
+     "name": "chainMail",
+     "type": "chest",
+     "point": true,
+     "x": 240,
+     "y": 1040,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 6,
+     "name": "echoBell",
+     "type": "chest",
+     "point": true,
+     "x": 1040,
+     "y": 880,
      "width": 0,
      "height": 0,
      "rotation": 0,

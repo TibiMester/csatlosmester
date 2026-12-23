@@ -7,6 +7,7 @@ import { isAlive } from '../battle/fighters.js';
 import { MAX_FIGHTERS, startFormation } from '../battle/formation.js';
 import { countRaces, races } from '../battle/races.js';
 import { enemies, enemyStats } from '../enemies.js';
+import { items } from '../items.js';
 import { arrow, floatText, ring } from '../recruit/effects.js';
 import { createButton, createFigure, createLabel } from '../ui/widgets.js';
 
@@ -174,7 +175,8 @@ export class BattleScene extends Phaser.Scene {
     const { name, kind, level, xp, nextXp } = this.members.get(fighter.id);
     const progress = nextXp ? `${xp}/${nextXp} TP` : 'a legmagasabb';
     const ability = abilities[fighter.ability];
-    this.banner.setText(`${name} (${kind})\n${level}. szint (${progress})\n${ability.name}: ${chargeNeeded(fighter)} ütés után ${ability.text}`);
+    const worn = this.members.get(fighter.id).stats.items.map((id) => ` ${items[id].icon}`).join('');
+    this.banner.setText(`${name} (${kind})\n${level}. szint (${progress})${worn}\n${ability.name}: ${chargeNeeded(fighter)} ütés után ${ability.text}`);
     this.drag(pointer);
   }
 
@@ -255,6 +257,12 @@ export class BattleScene extends Phaser.Scene {
       case 'ability':
         this.showAbility(event);
         break;
+      case 'dodge':
+        this.showFloat(event.fighter, 'Mellé!', '#c9d4ff');
+        break;
+      case 'rescue':
+        this.showFloat(event.fighter, 'Megmenekült!', '#ffffff');
+        break;
       case 'death':
         this.showDeath(event.fighter);
         break;
@@ -327,14 +335,19 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.killTweensOf(figure);
     this.tweens.add({ targets: figure, angle: 90, alpha: 0, duration: 700 });
     if (fighter.side !== 'player') return;
+    this.showFloat(fighter, `${this.members.get(fighter.id).name} elesett!`, '#ff8c8c');
+  }
+
+  // Felszálló felirat egy harcos fölött, a képernyőn belül tartva.
+  showFloat(fighter, text, color) {
     const { x, y } = this.position(fighter);
-    floatText(this, Math.max(-100, Math.min(100, x)), y - 40, `${this.members.get(fighter.id).name} elesett!`, '#ff8c8c');
+    floatText(this, Math.max(-100, Math.min(100, x)), y - 40, text, color);
   }
 
   finish(won) {
     this.phase = 'over';
     const fallen = this.placed.filter((fighter) => !isAlive(fighter)).map(({ id }) => id);
-    const { xp, levelUps } = this.onResult({ won, fallen, formation: this.formation });
+    const { xp, levelUps, loot } = this.onResult({ won, fallen, formation: this.formation });
     const names = fallen.map((id) => this.members.get(id).name).join(', ');
     if (!won) this.banner.setText('Vereség. Mindenki elesett, aki harcolt.');
     else {
@@ -343,8 +356,9 @@ export class BattleScene extends Phaser.Scene {
         `Győzelem! Minden túlélő +${xp} TP`,
         names ? `Elesett: ${names}.` : 'Mindenki túlélte!',
         raised && `Szintet lépett: ${raised}`,
+        loot && `Zsákmány: ${items[loot].icon} ${items[loot].name}`,
       ];
-      this.banner.setText(lines.filter(Boolean).join('\n'));
+      this.banner.setFontSize(15).setText(lines.filter(Boolean).join('\n')); // sok sor is elférjen
       for (const levelUp of levelUps) this.showLevelUp(levelUp);
     }
 

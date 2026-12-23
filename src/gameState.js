@@ -1,6 +1,7 @@
 import { races } from './battle/races.js';
 import { creatures, describeCreature } from './creatures.js';
 import { enemyGroups } from './enemies.js';
+import { takeItem } from './inventory.js';
 import { levelOf } from './levels.js';
 import { START_MAP, maps } from './maps/index.js';
 import { isWalkable } from './movement.js';
@@ -25,6 +26,8 @@ export function createGameState() {
     races: {}, // melyik csatlósnak mi a faja ebben a játékban
     xp: {}, // a csatlósok tapasztalati pontjai
     wild: [], // a térképeken várakozó csatlósok: { id, map, col, row }
+    items: [], // a megszerzett tárgyak (inventory.js)
+    equipment: {}, // melyik csatlós mit visel
     formation: [], // a legutóbbi felállás: { id, col, row }
     threat: 0, // veszélyszint: ettől függ a következő kóborló csapat ereje
     roaming: null, // a kóborló csapat és a helye (roaming.js)
@@ -40,7 +43,7 @@ export function completeState(state, heroPos, random = Math.random) {
 }
 
 export function getCreature(state, id) {
-  return describeCreature(id, state.races[id], state.xp[id]);
+  return describeCreature(id, state.races[id], state.xp[id], state.equipment[id]);
 }
 
 // Véletlenül oszt, de minden fajból nagyjából ugyanannyi lesz.
@@ -89,8 +92,8 @@ function placeWild(state, id, mapId, heroPos, random) {
 
 // Véletlen szabad hely egy térképen, távol a hőstől és mindentől, ami ott van.
 function findSpot(state, mapId, heroPos, random) {
-  const { tiles, portals, sealed } = maps[mapId];
-  const others = [...wildOn(state, mapId), ...groupsOn(state, mapId), ...portals, ...sealed];
+  const { tiles, portals, sealed, chests } = maps[mapId];
+  const others = [...wildOn(state, mapId), ...groupsOn(state, mapId), ...portals, ...sealed, ...chests];
   if (state.map === mapId) others.push(heroPos);
   const spots = [];
   tiles.forEach((line, y) => {
@@ -121,18 +124,20 @@ function removeWild(state, id) {
 }
 
 // Csata vége: az elesettek végleg elvesznek, a legyőzött csapat eltűnik, a
-// túlélők fejlődnek. Visszaadja, mennyi TP járt fejenként, és ki lépett szintet.
+// túlélők fejlődnek. Az elesettek tárgyai visszakerülnek a hátizsákba.
+// Visszaadja, mennyi TP járt fejenként, ki lépett szintet, és mi a zsákmány.
 export function finishBattle(state, { groupId, won, fallen, formation }) {
   state.team = state.team.filter((id) => !fallen.includes(id));
   state.formation = formation.filter(({ id }) => !fallen.includes(id));
   state.dead.push(...fallen);
-  const { xp } = getGroup(state, groupId);
+  for (const id of fallen) delete state.equipment[id];
+  const { xp, loot } = getGroup(state, groupId);
   const isRoaming = groupId === ROAMING_ID;
   // Vereség után könnyebb kóborló jön, hogy legyen esély újra megerősödni.
   state.threat = Math.max(1, Math.min(MAX_THREAT, state.threat + (won ? 1 : -2)));
   if (isRoaming) state.roaming = null;
   if (!state.roaming) state.roamingAt = state.playTime + ROAMING_DELAY;
-  if (!won) return { xp: 0, levelUps: [] };
+  if (!won) return { xp: 0, levelUps: [], loot: null };
 
   if (!isRoaming) state.defeated.push(groupId);
   const levelUps = [];
@@ -141,7 +146,8 @@ export function finishBattle(state, { groupId, won, fallen, formation }) {
     state.xp[id] = before + xp;
     if (levelOf(before + xp) > levelOf(before)) levelUps.push({ id, level: levelOf(before + xp) });
   }
-  return { xp, levelUps };
+  const isNew = Boolean(loot) && takeItem(state, loot);
+  return { xp, levelUps, loot: isNew ? loot : null };
 }
 
 // Teljesült-e a visszatérés feltétele? Új feltétel (például egy küldetés
@@ -201,6 +207,11 @@ export function travel(state, { to, target }) {
   state.map = to;
   const { col, row } = maps[to].portals.find(({ name }) => name === target);
   return { col, row };
+}
+
+// Az egyik térképen még kinyitatlan ládák. A nevük a bennük lévő tárgy.
+export function chestsOn(state, mapId) {
+  return maps[mapId].chests.filter(({ name }) => !state.items.includes(name));
 }
 
 export function allGroupsDefeated(state) {

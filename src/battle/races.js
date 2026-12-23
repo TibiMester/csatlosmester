@@ -15,7 +15,7 @@ export const races = {
     text: 'fél életerő alatt gyorsabban ütnek',
     format: percent,
     apply(fighter, value) {
-      fighter.rage = value;
+      fighter.rage += value;
     },
   },
   forest: {
@@ -26,7 +26,7 @@ export const races = {
     text: 'másodpercenként gyógyulnak',
     format: percent,
     apply(fighter, value) {
-      fighter.regen = value;
+      fighter.regen += value;
     },
   },
   dwarf: {
@@ -37,7 +37,7 @@ export const races = {
     text: 'a kapott ütések gyengébbek',
     format: (value) => `-${value}`,
     apply(fighter, value) {
-      fighter.armor = value;
+      fighter.armor += value;
     },
   },
   night: {
@@ -48,7 +48,7 @@ export const races = {
     text: 'a képességük feltöltve indul',
     format: (value) => (value === Infinity ? 'teljesen' : `${value} pötty`),
     apply(fighter, value) {
-      fighter.charge = Math.min(value, chargeNeeded(fighter));
+      fighter.charge = Math.min(fighter.charge + value, chargeNeeded(fighter));
     },
   },
 };

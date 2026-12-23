@@ -23,10 +23,22 @@ export function isFree(state, { col, row }) {
 }
 
 // Sebzés: a páncél csökkenti, aztán előbb a pajzs fogy, csak utána az életerő.
+// Visszaadja, mekkora volt a találat.
 export function hurt(target, power, events) {
+  if (target.dodges > 0) {
+    target.dodges -= 1;
+    events.push({ type: 'dodge', fighter: target });
+    return 0;
+  }
   const damage = Math.max(1, power - target.armor);
   const absorbed = Math.min(target.shield, damage);
   target.shield -= absorbed;
   target.life = Math.max(0, target.life - (damage - absorbed));
+  if (!isAlive(target) && target.rescue > 0) {
+    target.life = target.maxLife * target.rescue;
+    target.rescue = 0;
+    events.push({ type: 'rescue', fighter: target });
+  }
   if (!isAlive(target)) events.push({ type: 'death', fighter: target });
+  return damage;
 }

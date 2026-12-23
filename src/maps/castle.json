@@ -11,7 +11,7 @@
  "tilewidth": 64,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 9,
+ "nextobjectid": 11,
  "properties": [
   {
    "name": "name",
@@ -394,6 +394,32 @@
        "value": "Az Árnyvár kapuja zárva van. Csak a négy nép fénye nyithatja ki."
       }
      ]
+    },
+    {
+     "id": 9,
+     "name": "oakArmor",
+     "type": "chest",
+     "point": true,
+     "x": 336,
+     "y": 496,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 10,
+     "name": "whiteFeather",
+     "type": "chest",
+     "point": true,
+     "x": 208,
+     "y": 368,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
     }
    ]
   }

@@ -34,8 +34,9 @@ export function enemyStats(enemy, power) {
 }
 
 // Az állandó ellenséges csapatok a térképen.
-// Hogy hol állnak, az a térképen van (enemy objektum). leader: ki látszik belőlük a térképen. level, advised és
-// advisedLevel: a nehézség, az ajánlott létszám és szint, ezt a játékos harc
+// Hogy hol állnak, az a térképen van (enemy objektum). leader: ki látszik
+// belőlük a térképen. loot (nem kötelező): ezt a tárgyat őrzik (items.js).
+// level, advised és advisedLevel: a nehézség, az ajánlott létszám és szint, ezt a játékos harc
 // előtt látja. power: ennyiszer erősebbek az alapnál. xp: ennyi
 // tapasztalati pontot kap érte minden túlélő harcos.
 // fighters: ki hol kezd a csatatéren (felső négy sor: 0-3).
@@ -73,7 +74,7 @@ export const enemyGroups = {
     level: 'közepes',
     advised: 4,
     advisedLevel: 2,
-    power: 1.1,
+    power: 1.25,
     xp: 3,
     leader: 'shadowArcher',
     fighters: [
@@ -89,8 +90,8 @@ export const enemyGroups = {
     name: 'Árnyfalka',
     level: 'nehéz',
     advised: 5,
-    advisedLevel: 3,
-    power: 1.3,
+    advisedLevel: 4,
+    power: 1.5,
     xp: 4,
     leader: 'hound',
     fighters: [0, 1, 2, 3, 4, 5].map((col) => ({ enemy: 'hound', col, row: 2 + (col % 2) })),
@@ -99,8 +100,8 @@ export const enemyGroups = {
     name: 'Árnyúr',
     level: 'nagyon nehéz',
     advised: 5,
-    advisedLevel: 4,
-    power: 1.3,
+    advisedLevel: 5,
+    power: 1.5,
     xp: 5,
     leader: 'lord',
     fighters: [
@@ -116,8 +117,9 @@ export const enemyGroups = {
     level: 'közepes',
     advised: 4,
     advisedLevel: 2,
-    power: 1.2,
+    power: 1.4,
     xp: 3,
+    loot: 'shadowBlade',
     leader: 'shadow',
     fighters: [
       { enemy: 'shadow', col: 1, row: 3 },
@@ -131,8 +133,9 @@ export const enemyGroups = {
     level: 'nehéz',
     advised: 5,
     advisedLevel: 2,
-    power: 1.4,
+    power: 1.6,
     xp: 3,
+    loot: 'thornMedal',
     leader: 'shadow',
     fighters: [
       { enemy: 'shadow', col: 1, row: 3 },
@@ -146,8 +149,9 @@ export const enemyGroups = {
     level: 'közepes',
     advised: 5,
     advisedLevel: 2,
-    power: 1.3,
+    power: 1.5,
     xp: 3,
+    loot: 'batFang',
     leader: 'whelp',
     fighters: [0, 1, 2, 3, 4, 5].map((col) => ({ enemy: 'whelp', col, row: 3 })).concat([
       { enemy: 'shadowArcher', col: 2, row: 1 },
@@ -159,8 +163,9 @@ export const enemyGroups = {
     level: 'nehéz',
     advised: 5,
     advisedLevel: 3,
-    power: 1.25,
+    power: 1.45,
     xp: 3,
+    loot: 'mistCloak',
     leader: 'hound',
     fighters: [
       { enemy: 'hound', col: 0, row: 3 },

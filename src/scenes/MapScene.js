@@ -1,21 +1,23 @@
 import * as Phaser from 'phaser';
 import { enemies } from '../enemies.js';
 import {
-  allGroupsDefeated, completeState, createGameState, finishBattle, flee, getCreature, getGroup, groupsOn, hasLivingCreature,
+  allGroupsDefeated, chestsOn, completeState, createGameState, finishBattle, flee, getCreature, getGroup, groupsOn, hasLivingCreature,
   recruit, returnCreatures, travel, updateRoaming, wildOn,
 } from '../gameState.js';
+import { takeItem } from '../inventory.js';
 import { gridToScreen } from '../iso.js';
+import { items } from '../items.js';
 import { START_MAP, maps } from '../maps/index.js';
 import { canStand, moveHero } from '../movement.js';
 import { loadGame, saveGame } from '../save.js';
 import { Controls } from '../ui/Controls.js';
 import { Minimap } from '../ui/Minimap.js';
-import { createGround, createPortal, createScenery } from '../ui/mapArt.js';
+import { createChest, createGround, createPortal, createScenery } from '../ui/mapArt.js';
 import { HERO_LOOK, createButton, createFigure, createLabel } from '../ui/widgets.js';
 
 const HERO_SPEED = 170; // képernyőpont másodpercenként
 const REACH = 1.5; // ennyi mezőről lehet toborozni vagy harcot kezdeni
-const PORTAL_REACH = 1.2; // ennyi mezőről lehet belépni egy átjáróba
+const PORTAL_REACH = 1.2; // ennyi mezőről lehet belépni egy átjáróba vagy ládát nyitni
 const FADE_TIME = 250; // ennyi ezredmásodperc az elsötétedés utazáskor
 
 const NAMES_SHOWN = 5; // ennél nagyobb csapatnak csak a létszámát írja ki
@@ -51,17 +53,20 @@ export class MapScene extends Phaser.Scene {
 
     this.controls = new Controls(this);
     this.teamLabel = createLabel(this, '', 18, '#ffd166');
-    this.message = createLabel(this, '', 18);
+    this.message = createLabel(this, '', 18).setOrigin(0.5, 0);
     this.infoLabel = createLabel(this, '', 18);
     this.recruitButton = createButton(this, 'Toborzás', () => this.startRecruiting());
     this.fightButton = createButton(this, 'Harc', () => this.startBattle());
     this.enterButton = createButton(this, 'Belépés', () => this.enterPortal());
 
+    this.chestButton = createButton(this, 'Kinyitás', () => this.openChest());
+    this.bagButton = createButton(this, 'Hátizsák', () => this.showInventory(), 'B').setFontSize(14).setPadding(10, 8);
     this.storyButton = createButton(this, 'Történet', () => this.showStory(), 'T').setFontSize(14).setPadding(10, 8);
     this.newGameButton = createButton(this, 'Új játék', () => this.askNewGame(), 'N').setFontSize(14).setPadding(10, 8);
 
     this.creatureFigures = [];
     this.groupFigures = [];
+    this.chestFigures = [];
     this.refreshFigures();
     this.updateButtons();
 
@@ -122,6 +127,21 @@ export class MapScene extends Phaser.Scene {
     this.scene.sleep();
   }
 
+  showInventory() {
+    if (this.traveling) return;
+    this.controls.release();
+    this.scene.launch('InventoryScene', { state: this.state, onChange: () => this.save() });
+    this.scene.sleep();
+  }
+
+  openChest() {
+    const { name } = this.nearbyChest;
+    takeItem(this.state, name);
+    this.save();
+    this.refreshFigures();
+    this.showMessage(`Megszerezted: ${items[name].name}!\nA Hátizsákban adhatod oda valakinek.`);
+  }
+
   // Az első nyomás csak rákérdez, a második tényleg újrakezdi a játékot.
   askNewGame() {
     if (this.confirming) {
@@ -139,9 +159,9 @@ export class MapScene extends Phaser.Scene {
     });
   }
 
-  // Újrarajzolja a térképen látható lényeket, ellenfeleket és a csapat névsorát.
+  // Újrarajzolja a térképen látható lényeket, ellenfeleket, ládákat és a csapat névsorát.
   refreshFigures() {
-    for (const { figure } of [...this.creatureFigures, ...this.groupFigures]) figure.destroy();
+    for (const { figure } of [...this.creatureFigures, ...this.groupFigures, ...this.chestFigures]) figure.destroy();
     const draw = (item, look) => {
       const figure = createFigure(this, look);
       this.placeFigure(figure, item);
@@ -153,6 +173,11 @@ export class MapScene extends Phaser.Scene {
       const { look } = enemies[getGroup(this.state, item.id).leader];
       return draw(item, { ...look, scale: look.scale * 1.35 });
     });
+    this.chestFigures = chestsOn(this.state, this.state.map).map((chest) => {
+      const figure = createChest(this);
+      this.placeFigure(figure, chest);
+      return { ...chest, figure };
+    });
     const { team } = this.state;
     const names = team.map((id) => getCreature(this.state, id).name).join(', ');
     this.teamLabel.setText(`Csatlósok: ${team.length > NAMES_SHOWN ? team.length : names || 'még nincs'}`);
@@ -161,10 +186,12 @@ export class MapScene extends Phaser.Scene {
   updateButtons() {
     const { col, row } = this.heroPos;
     const findNear = (items, reach = REACH) => items.find((item) => Math.hypot(item.col - col, item.row - row) <= reach);
-    this.nearby = findNear(this.creatureFigures);
-    this.nearbyGroup = this.nearby ? undefined : findNear(this.groupFigures);
-    this.nearbyPortal = this.nearby || this.nearbyGroup ? undefined : findNear(this.map.portals, PORTAL_REACH);
+    this.nearbyChest = findNear(this.chestFigures, PORTAL_REACH);
+    this.nearby = this.nearbyChest ? undefined : findNear(this.creatureFigures);
+    this.nearbyGroup = this.nearbyChest || this.nearby ? undefined : findNear(this.groupFigures);
+    this.nearbyPortal = this.nearbyChest || this.nearby || this.nearbyGroup ? undefined : findNear(this.map.portals, PORTAL_REACH);
     this.nearbySealed = findNear(this.map.sealed);
+    this.chestButton.setVisible(Boolean(this.nearbyChest));
     this.recruitButton.setVisible(Boolean(this.nearby));
     this.fightButton.setVisible(Boolean(this.nearbyGroup));
     this.enterButton.setVisible(Boolean(this.nearbyPortal));
@@ -179,13 +206,14 @@ export class MapScene extends Phaser.Scene {
 
   // A gomb fölötti felirat: ki ez a csatlós, milyen nehéz az ellenfél, hova visz az átjáró.
   describeNearby() {
+    if (this.nearbyChest) return 'Régi láda';
     if (this.nearby) {
       const { name, kind } = getCreature(this.state, this.nearby.id);
       return `${name} (${kind})`;
     }
     if (this.nearbyGroup) {
-      const { name, level, advised, advisedLevel } = getGroup(this.state, this.nearbyGroup.id);
-      return `${name}: ${level}\nAjánlott: ${advised} csatlós, ${advisedLevel}. szint`;
+      const { name, level, advised, advisedLevel, loot } = getGroup(this.state, this.nearbyGroup.id);
+      return `${name}: ${level}${loot ? ', kincset őriznek' : ''}\nAjánlott: ${advised} csatlós, ${advisedLevel}. szint`;
     }
     if (this.nearbyPortal) {
       const { kind, to } = this.nearbyPortal;
@@ -242,7 +270,7 @@ export class MapScene extends Phaser.Scene {
   // Visszatérés a történetből, a toborzásból vagy a csatából. Az eredmény itt már
   // el van mentve.
   onWake(sys, result) {
-    if (result.story) return;
+    if (result.story || result.inventory) return;
     if (result.group) this.onBattleEnd(result);
     else this.onRecruitEnd(result);
   }
@@ -271,10 +299,12 @@ export class MapScene extends Phaser.Scene {
   layout() {
     const { width, height } = this.scale;
     this.teamLabel.setPosition(width / 2, 28).setWordWrapWidth(width - 24);
-    this.message.setPosition(width / 2, 64).setWordWrapWidth(width - 24);
+    this.message.setPosition(width / 2, 44).setWordWrapWidth(width - 24);
     this.infoLabel.setPosition(width / 2, height - 108).setWordWrapWidth(width - 24);
     this.recruitButton.setPosition(width / 2, height - 50);
     this.fightButton.setPosition(width / 2, height - 50);
+    this.chestButton.setPosition(width / 2, height - 50);
+    this.bagButton.setPosition(62, 108);
     this.enterButton.setPosition(width / 2, height - 50);
     this.minimap.setPosition(width - 70, 92);
     this.newGameButton.setPosition(56, height - 28);

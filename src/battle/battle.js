@@ -1,5 +1,6 @@
 import { abilities, chargeNeeded } from './abilities.js';
 import { distance, enemiesOf, hurt, isAlive } from './fighters.js';
+import { items } from '../items.js';
 import { applyRaces } from './races.js';
 
 // Az automata csata szabályai, rajzolás nélkül.
@@ -19,9 +20,10 @@ const STEPS = [
 // ér el), moveTime (ennyi idő alatt lép egy mezőt), ability (nem kötelező: a
 // képessége neve az abilities.js fájlból), race (nem kötelező: a faja neve a
 // races.js fájlból), abilityPower és chargeBonus (nem kötelező: a szintje miatt
-// ennyiszer erősebb, illetve ennyivel kevesebb ütésből tölt a képessége).
+// ennyiszer erősebb, illetve ennyivel kevesebb ütésből tölt a képessége),
+// items (nem kötelező: a viselt tárgyai azonosítói).
 export function createFighter(id, side, stats, { col, row }) {
-  return {
+  const fighter = {
     id,
     side, // 'player' vagy 'enemy'
     abilityPower: 1,
@@ -32,6 +34,10 @@ export function createFighter(id, side, stats, { col, row }) {
     rage: 0, // fél életerő alatt ennyivel gyorsabban üt (0.4 = 40%)
     regen: 0, // másodpercenként az életerő ekkora részét gyógyítja vissza
     armor: 0, // minden kapott ütés ennyivel gyengébb
+    dodges: 0, // ennyi találat megy még mellé
+    rescue: 0, // halál helyett egyszer ekkora életerővel marad talpon (0.3 = 30%)
+    drain: 0, // a sima ütései sebzésének ekkora részét visszagyógyítja
+    thorns: 0, // aki közelről megüti, ennyi sebzést kap
     charge: 0, // hány ütésnél tart a képessége töltése
     col,
     row,
@@ -40,6 +46,8 @@ export function createFighter(id, side, stats, { col, row }) {
     cooldown: FIRST_ATTACK,
     target: null,
   };
+  for (const id of stats.items ?? []) items[id].apply(fighter);
+  return fighter;
 }
 
 export function createBattle(fighters) {
@@ -114,7 +122,9 @@ function attack(fighter, target, events) {
   fighter.cooldown = attackTimeOf(fighter);
   if (fighter.ability && !isCharged(fighter)) fighter.charge += 1;
   events.push({ type: 'attack', fighter, target });
-  hurt(target, fighter.damage, events);
+  const dealt = hurt(target, fighter.damage, events);
+  fighter.life = Math.min(fighter.maxLife, fighter.life + dealt * fighter.drain);
+  if (target.thorns > 0 && dealt > 0 && distance(fighter, target) <= 1) hurt(fighter, target.thorns, events);
 }
 
 // Megkeresi a legrövidebb szabad utat egy olyan mezőre, ahonnan már eléri

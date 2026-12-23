@@ -11,7 +11,7 @@
  "tilewidth": 64,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 5,
+ "nextobjectid": 6,
  "properties": [
   {
    "name": "name",
@@ -306,6 +306,19 @@
      "point": true,
      "x": 304,
      "y": 976,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 5,
+     "name": "mossShield",
+     "type": "chest",
+     "point": true,
+     "x": 976,
+     "y": 1008,
      "width": 0,
      "height": 0,
      "rotation": 0,

@@ -35,8 +35,8 @@ export const creatures = {
 };
 
 // Minden, amit a játék egy csatlósról tudni akar, a faját és a
-// szintjét (xp: a tapasztalati pontjai) is beleértve.
-export function describeCreature(id, race, xp = 0) {
+// szintjét (xp: a tapasztalati pontjai) és a viselt tárgyait is beleértve.
+export function describeCreature(id, race, xp = 0, equipment = {}) {
   const { name, role, tweak, joins } = creatures[id];
   const { name: roleName, trial, body, scale, stats, texts, returnWhen } = roles[role];
   const tweaked = Object.fromEntries(Object.entries(tweak).map(([key, factor]) => [key, stats[key] * factor]));
@@ -50,7 +50,7 @@ export function describeCreature(id, race, xp = 0) {
     xp,
     nextXp: nextLevelXp(xp),
     look: { body, head: races[race].color, scale },
-    stats: applyLevel({ ...stats, ...tweaked, race }, levelOf(xp)),
+    stats: { ...applyLevel({ ...stats, ...tweaked, race }, levelOf(xp)), items: Object.values(equipment) },
     texts: { ...texts(name), joins: `„${joins}”` },
   };
 }

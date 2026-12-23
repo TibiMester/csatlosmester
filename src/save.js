@@ -4,7 +4,7 @@
 //   1. növeld a SAVE_VERSION értékét,
 //   2. írj egy átalakítást a MIGRATIONS listába a régi verziószám alá,
 //   3. próbáld ki egy régi mentéssel.
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 const KEY = 'csatlosmester-mentes';
 const BACKUP_KEY = 'csatlosmester-hibas-mentes';
@@ -43,6 +43,12 @@ const MIGRATIONS = {
         roaming: state.roaming && toValley(state.roaming),
       },
     };
+  },
+  // 6: tárgyak. Aki már legyőzött egy zsákmányt őrző csapatot, megkapja, ami járt volna.
+  5: ({ state, heroPos }) => {
+    const loot = { drumThieves: 'shadowBlade', mineHorrors: 'thornMedal', leafEaters: 'batFang', mistWalkers: 'mistCloak' };
+    const earned = state.defeated.filter((group) => loot[group]).map((group) => loot[group]);
+    return { heroPos, state: { ...state, items: earned, equipment: {} } };
   },
 };
 
