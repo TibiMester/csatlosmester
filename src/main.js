@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { BattleScene } from './scenes/BattleScene.js';
 import { MapScene } from './scenes/MapScene.js';
 import { RecruitScene } from './scenes/RecruitScene.js';
+import { StoryScene } from './scenes/StoryScene.js';
 
 // A játék indítása. A vászon mindig kitölti a képernyőt, telefonon is.
 const game = new Phaser.Game({
@@ -10,7 +11,7 @@ const game = new Phaser.Game({
   backgroundColor: '#1b1f2a',
   pixelArt: true,
   scale: { mode: Phaser.Scale.RESIZE },
-  scene: [MapScene, RecruitScene, BattleScene],
+  scene: [MapScene, RecruitScene, BattleScene, StoryScene],
 });
 
 // Csak fejlesztés közben: a böngésző konzoljából elérhető a játék.

@@ -9,6 +9,11 @@
 - A térképek a Tiled programmal készülnek.
 - A játék GitHub Pagesen lesz közzétéve, a tároló nyilvános.
 
+## A történet
+- Négy nép (ork, törp, erdei nép, éjnép) élt békében a Völgyben. A békét a Hajnalkő őrizte, amely a bizalmukból kapta a fényét. A bizalmat a csatlósmesterek tartották életben.
+- Morvan, a legnagyobb mester, egy csatában minden társát elveszítette. A Hajnalkőből halhatatlan, érzéketlen csatlósokat teremtett: ezek az árnyak. A kő kettéhasadt, Morvanból pedig az Árnyúr lett.
+- A hős az utolsó csatlósmester, nála van a Hajnalkő egyetlen szilánkja. A társai igaziak: félnek, bíznak és meghalhatnak, ezért erősebbek az árnyaknál. A küldetések és szereplők erre épüljenek.
+
 ## Munkaszabályok
 - Mindig magyarul kommunikálj.
 - A felhasználó kezdő a programozásban: egyszerűen magyarázd el, mit csinálsz.
@@ -38,5 +43,6 @@
 - Kóborló csapatok: `src/roaming.js`. Csata után 2 perc játékidővel jelennek meg, véletlen összetétellel. Az erejük a `threat` veszélyszinttől függ: győzelem +1, vereség -2, legfeljebb 12.
 - Ellenséges csapatok nehézsége szimulációval hangolva, véletlen csapattal mérve: Kóbor árnyak (2 csatlós), Árnyjárőr (3), Íjászles (4), Árnyfalka (5), Árnyúr (5, a legnehezebb). Cél: aki közben fejlődik, 95%-ban végigjut, kb. 8 csatával és 4-5 halottal; aki rohan, kb. 50%-ban.
 - Toborzás nehézsége: egy kezdő többnyire nyerjen, de a lény segítsége nélkül sokkal nehezebb legyen.
+- Felvezető: `src/story/intro.js` (szövegek), `src/story/pictures.js` (kódból rajzolt képek), `src/scenes/StoryScene.js` (lapozás). Új játéknál magától indul, később a „Történet” gombbal nézhető meg.
 - Irányítás: gépen WASD vagy nyilak, telefonon joystick, amely ott jelenik meg, ahol az ujj a képernyőhöz ér.
 - A `vite.config.js` `base: './'` beállítása a GitHub Pages miatt kell. A betöltött fájlok útvonala ezért legyen relatív, ne `/`-rel kezdődjön.

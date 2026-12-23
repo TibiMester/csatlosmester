@@ -30,7 +30,8 @@ export class MapScene extends Phaser.Scene {
     super('MapScene');
   }
 
-  create() {
+  // isNewGame: az „Új játék” gomb adja át.
+  create({ isNewGame }) {
     const saved = loadGame();
     this.state = saved?.state ?? createGameState();
     this.saveTimer = SAVE_INTERVAL;
@@ -52,6 +53,7 @@ export class MapScene extends Phaser.Scene {
     this.recruitButton = createButton(this, 'Toborzás', () => this.startRecruiting());
     this.fightButton = createButton(this, 'Harc', () => this.startBattle());
 
+    this.storyButton = createButton(this, 'Történet', () => this.showStory(), 'T').setFontSize(14).setPadding(10, 8);
     this.newGameButton = createButton(this, 'Új játék', () => this.askNewGame(), 'N').setFontSize(14).setPadding(10, 8);
 
     this.creatureFigures = [];
@@ -62,6 +64,7 @@ export class MapScene extends Phaser.Scene {
     this.layout();
     this.scale.on('resize', this.layout, this);
     this.events.on('wake', this.onWake, this);
+    if (isNewGame || !saved) this.showStory();
     this.game.events.on('hidden', this.save, this); // lapváltáskor és bezáráskor is ment
     this.events.once('shutdown', () => {
       this.scale.off('resize', this.layout, this);
@@ -100,12 +103,18 @@ export class MapScene extends Phaser.Scene {
     saveGame({ state: this.state, heroPos: this.heroPos });
   }
 
+  showStory() {
+    this.controls.release();
+    this.scene.launch('StoryScene');
+    this.scene.sleep();
+  }
+
   // Az első nyomás csak rákérdez, a második tényleg újrakezdi a játékot.
   askNewGame() {
     if (this.confirming) {
       this.confirming = false;
       saveGame({ state: createGameState(), heroPos: startMap.heroStart });
-      this.scene.restart();
+      this.scene.restart({ isNewGame: true });
       return;
     }
     this.confirming = true;
@@ -190,8 +199,10 @@ export class MapScene extends Phaser.Scene {
     this.scene.sleep();
   }
 
-  // Visszatérés a toborzásból vagy a csatából. Az eredmény itt már el van mentve.
+  // Visszatérés a történetből, a toborzásból vagy a csatából. Az eredmény itt már
+  // el van mentve.
   onWake(sys, result) {
+    if (result.story) return;
     if (result.group) this.onBattleEnd(result);
     else this.onRecruitEnd(result);
   }
@@ -225,6 +236,7 @@ export class MapScene extends Phaser.Scene {
     this.recruitButton.setPosition(width / 2, height - 50);
     this.fightButton.setPosition(width / 2, height - 50);
     this.newGameButton.setPosition(56, height - 28);
+    this.storyButton.setPosition(width - 56, height - 28);
   }
 
   drawMap() {
