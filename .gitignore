@@ -1,0 +1,15 @@
+# Telepített csomagok és elkészült build (bármikor újra létrehozhatók)
+node_modules/
+dist/
+
+# Titkos adatok: soha ne kerüljenek a tárolóba
+.env
+.env.*
+*.pem
+*.key
+
+# Naplók, helyi beállítások
+*.log
+*.local
+.DS_Store
+Thumbs.db
