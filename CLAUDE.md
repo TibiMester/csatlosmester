@@ -20,8 +20,10 @@
 
 ## Technika
 - JavaScript, Phaser 4, Vite. (A Phaser 3-as példák nem mindig működnek változtatás nélkül.)
-- `npm run dev`: fejlesztői szerver, a helyi hálózaton is elérhető.
+- `npm run dev`: fejlesztői szerver, a helyi hálózaton is elérhető. A felhasználó PowerShelljében az `npm` le van tiltva, neki `npm.cmd run dev` formában írd.
 - `npm run build`: közzétehető változat a `dist/` mappába.
 - `npm run preview`: az elkészült build kipróbálása.
-- `src/main.js`: a játék indítása és beállításai. `src/scenes/`: a képernyők (jelenetek).
+- `src/main.js`: a játék indítása és beállításai. `src/scenes/MapScene.js`: a kalandtérkép.
+- `src/maps/`: térképadatok. `src/iso.js`: átváltás mező és képernyőpont között. `src/movement.js`: mozgás és ütközés (Phaser nélkül is tesztelhető). `src/ui/Joystick.js`: érintéses irányítás.
+- Irányítás: gépen WASD vagy nyilak, telefonon joystick, amely ott jelenik meg, ahol az ujj a képernyőhöz ér.
 - A `vite.config.js` `base: './'` beállítása a GitHub Pages miatt kell. A betöltött fájlok útvonala ezért legyen relatív, ne `/`-rel kezdődjön.

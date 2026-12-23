@@ -1,12 +1,15 @@
 import * as Phaser from 'phaser';
-import { StartScene } from './scenes/StartScene.js';
+import { MapScene } from './scenes/MapScene.js';
 
 // A játék indítása. A vászon mindig kitölti a képernyőt, telefonon is.
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   backgroundColor: '#1b1f2a',
   pixelArt: true,
   scale: { mode: Phaser.Scale.RESIZE },
-  scene: [StartScene],
+  scene: [MapScene],
 });
+
+// Csak fejlesztés közben: a böngésző konzoljából elérhető a játék.
+if (import.meta.env.DEV) window.game = game;
